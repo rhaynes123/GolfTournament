@@ -1,0 +1,1205 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>GolfTourney — How It Works</title>
+<style>
+/* ── Reset & tokens ───────────────────────────────────────── */
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+:root{
+  --g9:#1a3a1a;--g8:#1e4620;--g7:#245c26;--g6:#2d7a2f;--g5:#3a9e3c;
+  --g4:#52b854;--g3:#7dd47f;--g1:#d4edda;--g0:#f0faf0;
+  --gold:#c8a84b;--sky:#f8fcf8;--ink:#1a2e1a;
+  --muted:#7a9b7a;--border:#c3ddc3;
+  --eagle:#1a5c1a;--birdie:#2d7a2f;--bogey:#b36b00;--dbl:#c0392b;
+  --r:0.5rem;--shadow:0 2px 10px rgba(30,70,32,.13);
+  --font:'Segoe UI',system-ui,sans-serif;
+  --mono:'Cascadia Code','Fira Code',Consolas,monospace;
+}
+html{scroll-behavior:smooth}
+body{font-family:var(--font);background:var(--sky);color:var(--ink);line-height:1.6;font-size:15px}
+
+/* ── Nav ──────────────────────────────────────────────────── */
+nav{
+  background:var(--g8);color:#d4edda;
+  display:flex;align-items:center;gap:2rem;
+  padding:.75rem 2rem;position:sticky;top:0;z-index:100;
+  box-shadow:0 2px 12px rgba(0,0,0,.3);
+}
+.nav-brand{font-weight:700;font-size:1.1rem;color:var(--gold);display:flex;align-items:center;gap:.5rem}
+nav a{color:#b8d8b8;text-decoration:none;font-size:.875rem;transition:color .15s}
+nav a:hover{color:#fff}
+.nav-spacer{flex:1}
+.nav-badge{background:var(--g7);color:var(--g3);padding:.2rem .6rem;border-radius:99px;font-size:.75rem;font-weight:600}
+
+/* ── Layout ───────────────────────────────────────────────── */
+.wrap{max-width:960px;margin:0 auto;padding:0 1.5rem}
+
+/* ── Hero ─────────────────────────────────────────────────── */
+.hero{
+  background:linear-gradient(135deg,var(--g8) 0%,var(--g9) 100%);
+  color:#d4edda;padding:4rem 2rem;text-align:center;
+  border-bottom:4px solid var(--gold);
+}
+.hero h1{font-size:2.4rem;font-weight:800;color:#fff;margin-bottom:.75rem}
+.hero p{font-size:1.05rem;color:#a0c8a0;max-width:640px;margin:0 auto 2rem}
+.hero-badges{display:flex;gap:.75rem;justify-content:center;flex-wrap:wrap}
+.badge{padding:.3rem .8rem;border-radius:99px;font-size:.8rem;font-weight:600}
+.badge-green{background:rgba(82,184,84,.2);color:var(--g3);border:1px solid rgba(82,184,84,.3)}
+.badge-gold {background:rgba(200,168,75,.15);color:var(--gold);border:1px solid rgba(200,168,75,.3)}
+
+/* ── Sections ─────────────────────────────────────────────── */
+section{padding:3rem 0}
+section+section{border-top:1px solid var(--border)}
+.section-label{
+  font-size:.72rem;font-weight:700;text-transform:uppercase;letter-spacing:.1em;
+  color:var(--g6);margin-bottom:.4rem
+}
+h2{font-size:1.6rem;font-weight:700;color:var(--g9);margin-bottom:.5rem}
+h3{font-size:1.1rem;font-weight:700;color:var(--g8);margin-bottom:.5rem}
+p{color:#3a5a3a;margin-bottom:.75rem}
+p:last-child{margin-bottom:0}
+
+/* ── Cards ────────────────────────────────────────────────── */
+.card{background:#fff;border:1px solid var(--border);border-radius:var(--r);padding:1.25rem 1.5rem;box-shadow:var(--shadow)}
+.card-grid{display:grid;gap:1rem;margin-top:1.25rem}
+.card-grid.two{grid-template-columns:1fr 1fr}
+.card-grid.three{grid-template-columns:1fr 1fr 1fr}
+@media(max-width:640px){.card-grid.two,.card-grid.three{grid-template-columns:1fr}}
+
+/* ── Comparison table ─────────────────────────────────────── */
+.compare{width:100%;border-collapse:collapse;margin-top:1.25rem;background:#fff;border-radius:var(--r);overflow:hidden;box-shadow:var(--shadow)}
+.compare thead{background:var(--g8);color:#d4edda}
+.compare th,.compare td{padding:.7rem 1rem;text-align:left;font-size:.875rem;border-bottom:1px solid var(--border)}
+.compare tbody tr:last-child td{border-bottom:none}
+.compare tbody tr:hover{background:var(--g0)}
+.compare .traditional{color:#9b4444}
+.compare .orleans{color:var(--g7)}
+.compare th{font-size:.78rem;text-transform:uppercase;letter-spacing:.05em}
+
+/* ── Code blocks ──────────────────────────────────────────── */
+pre{
+  background:#0f1f0f;color:#c8e6c8;border-radius:var(--r);
+  padding:1.25rem 1.5rem;overflow-x:auto;font-size:.82rem;
+  font-family:var(--mono);line-height:1.7;margin-top:.75rem;
+  box-shadow:0 2px 12px rgba(0,0,0,.25);
+}
+.kw{color:#7dd47f}   /* keywords */
+.ty{color:#a8d8ff}   /* types */
+.cm{color:#6a9a6a;font-style:italic} /* comments */
+.st{color:#ffcc88}   /* strings */
+.hi{color:#ffd700;font-weight:700}   /* highlighted */
+.num{color:#f4a261}  /* numbers */
+code{background:var(--g0);border:1px solid var(--border);border-radius:.25rem;padding:.1em .35em;font-size:.85em;font-family:var(--mono);color:var(--g8)}
+
+/* ── Tabs ─────────────────────────────────────────────────── */
+.tabs{display:flex;gap:.25rem;margin-bottom:-.75rem;flex-wrap:wrap}
+.tab{
+  padding:.4rem 1rem;border-radius:.35rem .35rem 0 0;
+  border:1px solid var(--border);border-bottom:none;
+  background:#f0f7f0;color:var(--muted);cursor:pointer;
+  font-size:.82rem;font-weight:600;transition:background .15s,color .15s;
+}
+.tab.active{background:var(--g8);color:#d4edda;border-color:var(--g8)}
+.tab-panel{display:none}
+.tab-panel.active{display:block}
+
+/* ── Call chain animator ──────────────────────────────────── */
+.chain-demo{
+  background:#0f1f0f;border-radius:var(--r);padding:2rem;
+  margin-top:1.25rem;box-shadow:0 4px 20px rgba(0,0,0,.35);
+}
+.chain-controls{display:flex;gap:.75rem;flex-wrap:wrap;margin-bottom:1.5rem;align-items:flex-end}
+.chain-controls label{font-size:.8rem;font-weight:600;color:#7dd47f;display:block;margin-bottom:.25rem}
+.chain-controls select,.chain-controls input{
+  background:#1a3a1a;color:#d4edda;border:1px solid #3a6a3a;
+  border-radius:.35rem;padding:.4rem .7rem;font-size:.85rem;font-family:var(--font);
+}
+.chain-controls select:focus,.chain-controls input:focus{outline:none;border-color:var(--g4)}
+
+.chain-canvas{
+  display:flex;flex-direction:column;gap:0;align-items:center;
+  min-height:420px;position:relative;
+}
+
+.chain-node{
+  background:#1a3a1a;border:2px solid #3a6a3a;border-radius:.5rem;
+  padding:.75rem 1.25rem;text-align:center;min-width:220px;
+  transition:all .3s;position:relative;
+}
+.chain-node .node-type{font-size:.68rem;text-transform:uppercase;letter-spacing:.08em;color:#7dd47f;margin-bottom:.2rem}
+.chain-node .node-name{font-size:.95rem;font-weight:700;color:#d4edda;font-family:var(--mono)}
+.chain-node .node-key{font-size:.72rem;color:#a0c8a0;margin-top:.15rem}
+.chain-node .node-action{font-size:.78rem;color:#6a9a6a;margin-top:.3rem;font-style:italic}
+
+.chain-node.active{
+  border-color:var(--g4);background:#1e4620;
+  box-shadow:0 0 20px rgba(82,184,84,.4);
+}
+.chain-node.done{border-color:#3a9e3c;background:#1a4020}
+.chain-node.active .node-name,.chain-node.done .node-name{color:#7dd47f}
+
+.chain-fork{display:flex;gap:3rem;justify-content:center;width:100%}
+.chain-fork .chain-node{min-width:190px}
+
+.chain-arrow{
+  width:2px;height:36px;background:#3a6a3a;margin:0 auto;position:relative;
+  transition:background .3s;
+}
+.chain-arrow::after{
+  content:'';position:absolute;bottom:-6px;left:50%;transform:translateX(-50%);
+  border-left:6px solid transparent;border-right:6px solid transparent;
+  border-top:8px solid #3a6a3a;transition:border-top-color .3s;
+}
+.chain-arrow.active{background:var(--g4)}
+.chain-arrow.active::after{border-top-color:var(--g4)}
+
+.chain-arrow-fork{
+  position:relative;width:100%;height:36px;margin:0 auto;
+}
+
+.chain-log{
+  background:#0a150a;border:1px solid #2a4a2a;border-radius:.35rem;
+  padding:.75rem 1rem;margin-top:1.25rem;min-height:80px;
+  font-family:var(--mono);font-size:.8rem;color:#7dd47f;
+  max-height:140px;overflow-y:auto;
+}
+.chain-log .log-line{padding:.1rem 0;border-bottom:1px solid #1a2a1a;animation:fadeIn .3s}
+.chain-log .log-line:last-child{border-bottom:none}
+.log-ts{color:#4a7a4a;margin-right:.5rem}
+.log-ok{color:#52b854}
+.log-arrow{color:var(--gold)}
+
+@keyframes fadeIn{from{opacity:0;transform:translateY(-4px)}to{opacity:1;transform:none}}
+
+#run-btn{
+  background:var(--g6);color:#fff;border:none;border-radius:.35rem;
+  padding:.5rem 1.25rem;font-size:.875rem;font-weight:700;cursor:pointer;
+  transition:background .15s;white-space:nowrap;align-self:flex-end;
+}
+#run-btn:hover:not(:disabled){background:var(--g5)}
+#run-btn:disabled{opacity:.5;cursor:default}
+
+/* ── Grain anatomy ────────────────────────────────────────── */
+.grain-box{
+  border:2px solid var(--border);border-radius:.5rem;overflow:hidden;
+  box-shadow:var(--shadow);
+}
+.grain-header{
+  background:var(--g8);color:#d4edda;padding:.6rem 1rem;
+  display:flex;justify-content:space-between;align-items:center;
+}
+.grain-header .grain-name{font-weight:700;font-family:var(--mono);font-size:.9rem}
+.grain-header .key-type{font-size:.7rem;background:rgba(200,168,75,.25);color:var(--gold);padding:.15rem .4rem;border-radius:.25rem}
+.grain-body{background:#fff;padding:1rem}
+.grain-body .label{font-size:.7rem;text-transform:uppercase;letter-spacing:.08em;color:var(--muted);margin-top:.6rem;margin-bottom:.2rem}
+.grain-body .label:first-child{margin-top:0}
+.grain-body .value{font-family:var(--mono);font-size:.82rem;color:var(--g8);background:var(--g0);padding:.25rem .5rem;border-radius:.25rem}
+.grain-body .methods{display:flex;flex-direction:column;gap:.2rem}
+.grain-body .method{font-family:var(--mono);font-size:.78rem;color:var(--g7);padding:.2rem .4rem;background:var(--g0);border-radius:.2rem}
+
+/* ── Live API section ─────────────────────────────────────── */
+.api-toolbar{display:flex;gap:.75rem;align-items:center;flex-wrap:wrap;margin-bottom:1rem}
+.api-status{display:flex;align-items:center;gap:.4rem;font-size:.8rem;color:var(--muted)}
+.dot{width:8px;height:8px;border-radius:50%;background:#777;display:inline-block}
+.dot.connected{background:#52b854;box-shadow:0 0 6px rgba(82,184,84,.6);animation:pulse 2s infinite}
+.dot.error{background:#c0392b}
+@keyframes pulse{0%,100%{opacity:1}50%{opacity:.4}}
+#api-base-input{
+  flex:1;max-width:280px;padding:.4rem .75rem;border:1px solid var(--border);
+  border-radius:.35rem;font-size:.85rem;font-family:var(--mono);
+}
+.btn{
+  padding:.45rem 1rem;border-radius:.35rem;border:none;cursor:pointer;
+  font-size:.85rem;font-weight:600;transition:background .15s;
+}
+.btn-green{background:var(--g6);color:#fff}
+.btn-green:hover:not(:disabled){background:var(--g5)}
+.btn-ghost{background:transparent;border:1px solid var(--border);color:#4a6b4a}
+.btn-ghost:hover{background:var(--g0)}
+.btn:disabled{opacity:.5;cursor:default}
+
+.lb-table{width:100%;border-collapse:collapse;font-size:.875rem}
+.lb-table th{background:var(--g8);color:#d4edda;padding:.55rem .75rem;text-align:left;font-size:.75rem;text-transform:uppercase;letter-spacing:.04em}
+.lb-table td{padding:.55rem .75rem;border-bottom:1px solid var(--border)}
+.lb-table tbody tr:last-child td{border-bottom:none}
+.lb-table tbody tr:hover{background:var(--g0)}
+.score-pill{display:inline-block;padding:.15rem .5rem;border-radius:.25rem;font-weight:700;font-size:.82rem}
+.eagle-p{background:#d4f4d4;color:#1a5c1a}
+.birdie-p{background:#e8f7e8;color:#2d7a2f}
+.par-p{background:#f0f7f0;color:#4a6b4a}
+.bogey-p{background:#fff3e0;color:#b36b00}
+.double-p{background:#fde8e8;color:#c0392b}
+.leader-row{background:#fffbea}
+
+.api-placeholder{
+  text-align:center;padding:2.5rem;color:var(--muted);
+  border:1px dashed var(--border);border-radius:var(--r);
+}
+
+/* ── Key concepts list ────────────────────────────────────── */
+.concept-list{list-style:none;display:flex;flex-direction:column;gap:.6rem;margin-top:.75rem}
+.concept-list li{
+  display:grid;grid-template-columns:28px 1fr;gap:.75rem;
+  align-items:start;padding:.6rem .75rem;
+  background:#fff;border:1px solid var(--border);border-radius:var(--r);
+  box-shadow:0 1px 4px rgba(30,70,32,.06);
+}
+.concept-icon{width:28px;height:28px;border-radius:.35rem;background:var(--g1);
+  display:flex;align-items:center;justify-content:center;font-size:1rem}
+.concept-text strong{display:block;font-size:.88rem;color:var(--g9);margin-bottom:.1rem}
+.concept-text span{font-size:.82rem;color:#4a6b4a}
+
+/* ── Flow diagram (SVG-free pure CSS) ────────────────────── */
+.flow{display:flex;flex-direction:column;align-items:center;gap:0;margin:1.5rem 0}
+.flow-box{
+  background:#fff;border:2px solid var(--border);border-radius:.5rem;
+  padding:.6rem 1.25rem;text-align:center;min-width:200px;
+  box-shadow:var(--shadow);position:relative;
+}
+.flow-box .fb-label{font-size:.68rem;text-transform:uppercase;letter-spacing:.07em;color:var(--muted);margin-bottom:.15rem}
+.flow-box .fb-name{font-weight:700;font-size:.95rem;color:var(--g9);font-family:var(--mono)}
+.flow-box .fb-note{font-size:.72rem;color:var(--muted);margin-top:.15rem}
+.flow-box.api-box{border-color:var(--gold);background:#fffbee}
+.flow-box.golfer-box{border-color:var(--g5);background:var(--g0)}
+.flow-box.lb-box{border-color:#4a90d9;background:#eef4ff}
+.flow-box.hole-box{border-color:#9b59b6;background:#f5eeff}
+.flow-down{width:2px;height:28px;background:var(--g4);margin:0 auto;position:relative}
+.flow-down::after{content:'';position:absolute;bottom:-5px;left:50%;transform:translateX(-50%);
+  border-left:5px solid transparent;border-right:5px solid transparent;border-top:7px solid var(--g4)}
+.flow-fork-row{display:flex;gap:2.5rem;justify-content:center;margin-top:0}
+.flow-fork-connector{display:flex;justify-content:center;position:relative;height:36px;width:320px}
+.flow-fork-connector::before{content:'';position:absolute;top:0;left:50%;width:2px;height:36px;background:var(--g4)}
+.flow-fork-connector::after{content:'';position:absolute;top:18px;left:calc(50% - 80px);width:160px;height:2px;background:var(--g4)}
+
+/* ── Footer ───────────────────────────────────────────────── */
+footer{
+  background:var(--g8);color:#a0c8a0;text-align:center;
+  padding:2rem;font-size:.82rem;border-top:3px solid var(--gold);
+}
+footer a{color:var(--gold);text-decoration:none}
+
+/* ── Utilities ────────────────────────────────────────────── */
+.mt1{margin-top:.75rem}.mt2{margin-top:1.25rem}.mt3{margin-top:2rem}
+.text-muted{color:var(--muted);font-size:.85rem}
+.highlight-box{
+  background:var(--g0);border:1px solid var(--g3);border-left:4px solid var(--g6);
+  border-radius:var(--r);padding:1rem 1.25rem;margin:.75rem 0;
+}
+.highlight-box p{color:var(--g8);margin:0}
+</style>
+</head>
+<body>
+
+<!-- ── NAV ───────────────────────────────────────────────────── -->
+<nav>
+  <div class="nav-brand">⛳ GolfTourney</div>
+  <a href="#how-it-works">How It Works</a>
+  <a href="#grains">Grains</a>
+  <a href="#call-chain">Call Chain</a>
+  <a href="#code">Code</a>
+  <a href="#live-api">Live API</a>
+  <div class="nav-spacer"></div>
+  <span class="nav-badge">.NET 10 · Orleans 10 · Aspire 13</span>
+</nav>
+
+<!-- ── HERO ──────────────────────────────────────────────────── -->
+<div class="hero">
+  <div class="wrap">
+    <h1>How GolfTourney Works</h1>
+    <p>
+      A real-time tournament scoring system that teaches Microsoft Orleans —
+      the virtual actor framework built into .NET. One API call.
+      Three grains. Instant consistency. No batch jobs.
+    </p>
+    <div class="hero-badges">
+      <span class="badge badge-green">Microsoft Orleans 10</span>
+      <span class="badge badge-green">.NET Aspire 13</span>
+      <span class="badge badge-green">Blazor Server</span>
+      <span class="badge badge-gold">Grain-to-Grain Calls</span>
+      <span class="badge badge-gold">Integer-Keyed Grains</span>
+      <span class="badge badge-gold">Push-Based Consistency</span>
+    </div>
+  </div>
+</div>
+
+<!-- ── HOW IT WORKS ───────────────────────────────────────────── -->
+<section id="how-it-works">
+  <div class="wrap">
+    <div class="section-label">The Core Idea</div>
+    <h2>What is Orleans?</h2>
+    <p>
+      Orleans is a <strong>virtual actor framework</strong>. Instead of services, repositories, and cache layers,
+      you write <strong>grains</strong> — small, stateful objects that each own a slice of your domain.
+      Orleans manages their lifecycle, memory, and persistence automatically.
+    </p>
+    <p>
+      The mental model for a data architect: <em>each grain is like a single row in a database,
+      except it runs in memory and can call other rows directly</em>.
+    </p>
+
+    <div class="highlight-box mt2">
+      <p>
+        <strong>In GolfTourney:</strong> Rory McIlroy is a grain. Hole 7 is a grain.
+        The leaderboard is a grain. When Rory scores on Hole 7,
+        his grain updates itself, then calls the leaderboard grain and the hole grain — all in one step.
+        No scheduler. No event stream. No polling.
+      </p>
+    </div>
+
+    <h3 class="mt3">Traditional approach vs. Orleans</h3>
+    <table class="compare">
+      <thead>
+        <tr><th>Concern</th><th class="traditional">Traditional (DB + services)</th><th class="orleans">Orleans (grains)</th></tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td>Recording a score</td>
+          <td class="traditional">INSERT into scores table, trigger or job recalculates leaderboard</td>
+          <td class="orleans">GolferGrain updates state, calls LeaderboardGrain directly</td>
+        </tr>
+        <tr>
+          <td>Leaderboard freshness</td>
+          <td class="traditional">Batch job every N seconds, or expensive live query</td>
+          <td class="orleans">Always current — updated synchronously on every score write</td>
+        </tr>
+        <tr>
+          <td>Hole statistics</td>
+          <td class="traditional">GROUP BY query across scores table</td>
+          <td class="orleans">HoleGrain maintains its own running aggregation in memory</td>
+        </tr>
+        <tr>
+          <td>Concurrency</td>
+          <td class="traditional">Row locking, transactions, MVCC</td>
+          <td class="orleans">Single-threaded per grain — no locks needed</td>
+        </tr>
+        <tr>
+          <td>Addressing</td>
+          <td class="traditional">WHERE golfer_name = 'RoryMcIlroy'</td>
+          <td class="orleans">GetGrain&lt;IGolferGrain&gt;("RoryMcIlroy") — key is identity</td>
+        </tr>
+        <tr>
+          <td>Hole addressing</td>
+          <td class="traditional">WHERE hole_number = 7 (column lookup)</td>
+          <td class="orleans">GetGrain&lt;IHoleGrain&gt;(7L) — integer IS the key</td>
+        </tr>
+      </tbody>
+    </table>
+  </div>
+</section>
+
+<!-- ── ARCHITECTURE FLOW ──────────────────────────────────────── -->
+<section id="architecture">
+  <div class="wrap">
+    <div class="section-label">Architecture</div>
+    <h2>System Overview</h2>
+    <p>The stack has five layers: browser, Blazor dashboard, REST API, Orleans grains, and storage. The key insight is how thin the API is — it calls <strong>one grain</strong> and steps back.</p>
+
+    <div class="card-grid two mt2">
+      <div>
+        <div class="flow">
+          <div class="flow-box api-box">
+            <div class="fb-label">Browser</div>
+            <div class="fb-name">Blazor Server</div>
+            <div class="fb-note">Dashboard · Scorecards · Hole Stats</div>
+          </div>
+          <div class="flow-down"></div>
+          <div class="flow-box api-box">
+            <div class="fb-label">REST API</div>
+            <div class="fb-name">POST /scores</div>
+            <div class="fb-note">Calls one grain only ↓</div>
+          </div>
+          <div class="flow-down"></div>
+          <div class="flow-box golfer-box">
+            <div class="fb-label">GolferGrain  <small style="color:var(--g6)">(string key)</small></div>
+            <div class="fb-name">"RoryMcIlroy"</div>
+            <div class="fb-note">Updates scorecard · fans out ↓</div>
+          </div>
+          <div class="flow-fork-connector"></div>
+          <div class="flow-fork-row" style="margin-top:-18px">
+            <div class="flow-box lb-box">
+              <div class="fb-label">LeaderboardGrain <small style="color:#4a90d9">(string key)</small></div>
+              <div class="fb-name">"Pebble Beach…"</div>
+              <div class="fb-note">Push standings update</div>
+            </div>
+            <div class="flow-box hole-box">
+              <div class="fb-label">HoleGrain <small style="color:#9b59b6">(integer key)</small></div>
+              <div class="fb-name">HoleGrain(7)</div>
+              <div class="fb-note">Push score update</div>
+            </div>
+          </div>
+        </div>
+      </div>
+      <div style="display:flex;flex-direction:column;gap:1rem">
+        <div class="card">
+          <h3>Project layout</h3>
+          <pre style="margin-top:.5rem;padding:.75rem 1rem;font-size:.78rem">GolfTourney/
+├── <span class="hi">GolfTourney.AppHost</span>      ← Aspire orchestrator
+├── GolfTourney.ServiceDefaults  ← OTEL + health
+├── <span class="hi">GolfTourney.Contracts</span>    ← Interfaces + models
+│   ├── Grains/
+│   │   ├── <span class="kw">IGolferGrain.cs</span>   string key
+│   │   ├── <span class="kw">ILeaderboardGrain.cs</span> string key
+│   │   └── <span class="hi">IHoleGrain.cs</span>     integer key ★
+│   └── Models/CourseData.cs
+├── <span class="hi">GolfTourney.Grains</span>       ← Implementations
+│   ├── <span class="hi">GolferGrain.cs</span>       ★ grain-to-grain calls
+│   ├── LeaderboardGrain.cs
+│   └── HoleGrain.cs
+├── GolfTourney.Silo             ← Orleans host
+├── GolfTourney.Api              ← ASP.NET minimal API
+└── <span class="kw">GolfTourney.Dashboard</span>    ← Blazor Server UI</pre>
+        </div>
+        <div class="card">
+          <h3>8 golfers · 18 holes · 1 tournament</h3>
+          <ul class="concept-list" style="margin-top:.5rem">
+            <li><div class="concept-icon">⛳</div><div class="concept-text"><strong>8 GolferGrains</strong><span>One per golfer, keyed by name string</span></div></li>
+            <li><div class="concept-icon">🏆</div><div class="concept-text"><strong>1 LeaderboardGrain</strong><span>Keyed by tournament name — singleton per event</span></div></li>
+            <li><div class="concept-icon">🔢</div><div class="concept-text"><strong>18 HoleGrains</strong><span>Keyed by hole number (integer) — holes 1–18</span></div></li>
+          </ul>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ── GRAINS ─────────────────────────────────────────────────── -->
+<section id="grains">
+  <div class="wrap">
+    <div class="section-label">Virtual Actors</div>
+    <h2>The Three Grain Types</h2>
+    <p>Each grain has an <strong>interface</strong> (in Contracts), an <strong>implementation</strong> (in Grains), and a <strong>key type</strong> that is its permanent identity. Orleans never creates two instances for the same key.</p>
+
+    <div class="card-grid three mt2">
+
+      <!-- GolferGrain -->
+      <div class="grain-box">
+        <div class="grain-header">
+          <span class="grain-name">GolferGrain</span>
+          <span class="key-type">String key</span>
+        </div>
+        <div class="grain-body">
+          <div class="label">Key examples</div>
+          <div class="value">"RoryMcIlroy"</div>
+          <div class="value" style="margin-top:.25rem">"TigerWoods"</div>
+          <div class="label">State stores</div>
+          <div class="value">scores per tournament per hole</div>
+          <div class="label">Methods</div>
+          <div class="methods">
+            <div class="method">RecordScoreAsync(tournament, hole, strokes)</div>
+            <div class="method">GetScorecardAsync(tournament)</div>
+          </div>
+          <div class="label">Also does</div>
+          <div class="value">Calls LeaderboardGrain + HoleGrain</div>
+        </div>
+      </div>
+
+      <!-- LeaderboardGrain -->
+      <div class="grain-box">
+        <div class="grain-header">
+          <span class="grain-name">LeaderboardGrain</span>
+          <span class="key-type">String key</span>
+        </div>
+        <div class="grain-body">
+          <div class="label">Key examples</div>
+          <div class="value">"Pebble Beach Pro-Am"</div>
+          <div class="label">State stores</div>
+          <div class="value">score-to-par + holes completed per golfer</div>
+          <div class="label">Methods</div>
+          <div class="methods">
+            <div class="method">UpdateStandingAsync(golfer, score, holes, strokes)</div>
+            <div class="method">GetStandingsAsync()</div>
+            <div class="method">ResetAsync()</div>
+          </div>
+          <div class="label">Updated by</div>
+          <div class="value">GolferGrain only (not the API)</div>
+        </div>
+      </div>
+
+      <!-- HoleGrain -->
+      <div class="grain-box" style="border-color:#9b59b6">
+        <div class="grain-header" style="background:#3d1a5c">
+          <span class="grain-name">HoleGrain</span>
+          <span class="key-type" style="background:rgba(155,89,182,.25);color:#d4aaff">Integer key ★</span>
+        </div>
+        <div class="grain-body">
+          <div class="label">Key examples</div>
+          <div class="value">7L  (hole 7, Par 3)</div>
+          <div class="value" style="margin-top:.25rem">17L (hole 17, Par 3)</div>
+          <div class="label">State stores</div>
+          <div class="value">golfer → strokes map for this hole</div>
+          <div class="label">Methods</div>
+          <div class="methods">
+            <div class="method">RecordScoreAsync(golferName, strokes)</div>
+            <div class="method">GetStatsAsync() → HoleStats</div>
+          </div>
+          <div class="label">Key line inside grain</div>
+          <div class="value">var n = (int)this.GetPrimaryKeyLong();</div>
+        </div>
+      </div>
+    </div>
+
+    <div class="highlight-box mt2">
+      <p>
+        <strong>Why integer keys?</strong> For HoleGrain the hole number (1–18) <em>is</em> the identity.
+        Using <code>IGrainWithIntegerKey</code> instead of a string like <code>"hole-7"</code>
+        means no string parsing, no chance of typos, and the grain framework routes by numeric hash.
+        Think of it as a table whose primary key is a <code>BIGINT</code> — no string conversion needed.
+      </p>
+    </div>
+  </div>
+</section>
+
+<!-- ── CALL CHAIN ANIMATOR ────────────────────────────────────── -->
+<section id="call-chain">
+  <div class="wrap">
+    <div class="section-label">Interactive Demo</div>
+    <h2>Trace a Score Through the Grain Chain</h2>
+    <p>
+      Select a golfer, hole, and stroke count. Click <strong>Trace Score</strong> to watch
+      the call chain animate step-by-step, with approximate real timings.
+      This is exactly what happens when the API receives <code>POST /scores</code>.
+    </p>
+
+    <div class="chain-demo">
+      <div class="chain-controls">
+        <div>
+          <label>Golfer</label>
+          <select id="sel-golfer">
+            <option value="RoryMcIlroy">Rory McIlroy</option>
+            <option value="ScottieScheffler">Scottie Scheffler</option>
+            <option value="TigerWoods">Tiger Woods</option>
+            <option value="JonRahm">Jon Rahm</option>
+            <option value="JustinThomas">Justin Thomas</option>
+            <option value="BrooksKoepka">Brooks Koepka</option>
+            <option value="DustinJohnson">Dustin Johnson</option>
+            <option value="CollinMorikawa">Collin Morikawa</option>
+          </select>
+        </div>
+        <div>
+          <label>Hole</label>
+          <select id="sel-hole">
+            <option value="1">1 (Par 4)</option><option value="2">2 (Par 5)</option>
+            <option value="3">3 (Par 4)</option><option value="4">4 (Par 4)</option>
+            <option value="5">5 (Par 3)</option><option value="6">6 (Par 5)</option>
+            <option value="7" selected>7 (Par 3)</option><option value="8">8 (Par 4)</option>
+            <option value="9">9 (Par 4)</option><option value="10">10 (Par 4)</option>
+            <option value="11">11 (Par 4)</option><option value="12">12 (Par 3)</option>
+            <option value="13">13 (Par 4)</option><option value="14">14 (Par 5)</option>
+            <option value="15">15 (Par 4)</option><option value="16">16 (Par 4)</option>
+            <option value="17">17 (Par 3)</option><option value="18">18 (Par 5)</option>
+          </select>
+        </div>
+        <div>
+          <label>Strokes</label>
+          <input id="sel-strokes" type="number" value="3" min="1" max="12" style="width:70px" />
+        </div>
+        <button id="run-btn" onclick="runTrace()">▶ Trace Score</button>
+      </div>
+
+      <div class="chain-canvas" id="chain-canvas">
+        <!-- API node -->
+        <div class="chain-node" id="n-api">
+          <div class="node-type">REST API</div>
+          <div class="node-name">POST /scores</div>
+          <div class="node-action" id="n-api-action">Waiting…</div>
+        </div>
+        <!-- arrow 1 -->
+        <div class="chain-arrow" id="a1"></div>
+        <!-- GolferGrain -->
+        <div class="chain-node" id="n-golfer">
+          <div class="node-type">GolferGrain · string key</div>
+          <div class="node-name" id="golfer-name-display">"RoryMcIlroy"</div>
+          <div class="node-action" id="n-golfer-action">Waiting…</div>
+        </div>
+        <!-- fork arrows -->
+        <div style="width:340px;position:relative;height:44px;margin:0 auto">
+          <div id="a2l" style="position:absolute;left:50%;top:0;width:2px;height:26px;background:#3a6a3a;transform:translateX(-50%);transition:background .3s"></div>
+          <div id="a-horiz" style="position:absolute;top:24px;left:calc(50% - 85px);width:170px;height:2px;background:#3a6a3a;transition:background .3s"></div>
+          <div id="a2r-v" style="position:absolute;right:calc(50% - 85px - 1px);top:24px;width:2px;height:18px;background:#3a6a3a;transition:background .3s"></div>
+          <div id="a2l-v" style="position:absolute;left:calc(50% - 85px);top:24px;width:2px;height:18px;background:#3a6a3a;transition:background .3s"></div>
+          <!-- arrowheads -->
+          <div id="ah-lb" style="position:absolute;left:calc(50% + 83px);top:36px;border-left:5px solid transparent;border-right:5px solid transparent;border-top:7px solid #3a6a3a;transform:translateX(-50%);transition:border-top-color .3s"></div>
+          <div id="ah-hole" style="position:absolute;left:calc(50% - 85px);top:36px;border-left:5px solid transparent;border-right:5px solid transparent;border-top:7px solid #3a6a3a;transform:translateX(-50%);transition:border-top-color .3s"></div>
+        </div>
+        <!-- Fork row -->
+        <div style="display:flex;gap:2.5rem;justify-content:center;width:100%">
+          <div class="chain-node" id="n-hole" style="min-width:160px">
+            <div class="node-type">HoleGrain · <strong style="color:#d4aaff">integer key</strong></div>
+            <div class="node-name" id="hole-key-display">HoleGrain(7)</div>
+            <div class="node-action" id="n-hole-action">Waiting…</div>
+          </div>
+          <div class="chain-node" id="n-lb" style="min-width:160px">
+            <div class="node-type">LeaderboardGrain · string key</div>
+            <div class="node-name">"Pebble Beach Pro-Am"</div>
+            <div class="node-action" id="n-lb-action">Waiting…</div>
+          </div>
+        </div>
+      </div>
+
+      <div class="chain-log" id="chain-log">
+        <div class="log-line"><span class="log-ts">[ready]</span> Select a golfer and hole, then click Trace Score.</div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ── CODE WALKTHROUGH ───────────────────────────────────────── -->
+<section id="code">
+  <div class="wrap">
+    <div class="section-label">Code Walkthrough</div>
+    <h2>Key Files Explained</h2>
+
+    <div class="tabs" id="code-tabs">
+      <div class="tab active" onclick="showTab('t-golfer',this)">GolferGrain.cs</div>
+      <div class="tab" onclick="showTab('t-hole',this)">HoleGrain.cs</div>
+      <div class="tab" onclick="showTab('t-leaderboard',this)">LeaderboardGrain.cs</div>
+      <div class="tab" onclick="showTab('t-api',this)">ScoreEndpoints.cs</div>
+      <div class="tab" onclick="showTab('t-ihole',this)">IHoleGrain.cs</div>
+    </div>
+
+    <!-- GolferGrain -->
+    <div class="tab-panel active" id="t-golfer">
+<pre><span class="cm">// ★ THE KEY TEACHING FILE — read this first
+// GolferGrain is addressed by the golfer's name (string key).
+// After updating its own scorecard it calls TWO other grains directly.
+// This is grain-to-grain coordination: no central orchestrator needed.</span>
+
+<span class="kw">public class</span> <span class="ty">GolferGrain</span> : <span class="ty">Grain</span>&lt;<span class="ty">GolferState</span>&gt;, <span class="ty">IGolferGrain</span>
+{
+    <span class="kw">public async</span> <span class="ty">Task</span> RecordScoreAsync(<span class="ty">string</span> tournament, <span class="ty">int</span> hole, <span class="ty">int</span> strokes)
+    {
+        <span class="cm">// 1. Update THIS grain's own scorecard state</span>
+        <span class="kw">if</span> (!State.TournamentScores.TryGetValue(tournament, <span class="kw">out var</span> scores))
+        {
+            scores = <span class="kw">new</span> <span class="ty">Dictionary</span>&lt;<span class="ty">int</span>, <span class="ty">int</span>&gt;();
+            State.TournamentScores[tournament] = scores;
+        }
+        scores[hole] = strokes;
+        <span class="kw">await</span> WriteStateAsync(); <span class="cm">// persisted to grain storage</span>
+
+        <span class="cm">// ── GRAIN-TO-GRAIN CALLS ─────────────────────────────────────────────</span>
+        <span class="kw">var</span> scoreToPar   = scores.Sum(kv =&gt; kv.Value - CourseData.Par[kv.Key]);
+        <span class="kw">var</span> totalStrokes = scores.Values.Sum();
+
+        <span class="cm">// 2. Push standing update to the Leaderboard grain (string key = tournament name)
+        //    GrainFactory is available on every grain — no DI setup required.</span>
+        <span class="hi">await GrainFactory
+            .GetGrain&lt;ILeaderboardGrain&gt;(tournament)
+            .UpdateStandingAsync(this.GetPrimaryKeyString(), scoreToPar, scores.Count, totalStrokes);</span>
+
+        <span class="cm">// 3. Push score to the Hole grain (INTEGER key = hole number)
+        //    The API only called us. We fan out to both dependents.</span>
+        <span class="hi">await GrainFactory
+            .GetGrain&lt;IHoleGrain&gt;((long)hole)
+            .RecordScoreAsync(this.GetPrimaryKeyString(), strokes);</span>
+        <span class="cm">// ─────────────────────────────────────────────────────────────────────</span>
+    }
+}
+
+<span class="cm">// State is serialized by Orleans automatically.
+// [GenerateSerializer] triggers source-gen at compile time — no reflection.</span>
+[<span class="ty">GenerateSerializer</span>]
+<span class="kw">public class</span> <span class="ty">GolferState</span>
+{
+    [<span class="ty">Id</span>(<span class="num">0</span>)] <span class="kw">public</span> <span class="ty">Dictionary</span>&lt;<span class="ty">string</span>, <span class="ty">Dictionary</span>&lt;<span class="ty">int</span>, <span class="ty">int</span>&gt;&gt; TournamentScores { <span class="kw">get</span>; <span class="kw">set</span>; } = <span class="kw">new</span>();
+}</pre>
+    </div>
+
+    <!-- HoleGrain -->
+    <div class="tab-panel" id="t-hole">
+<pre><span class="cm">// ── INTEGER-KEYED GRAIN ───────────────────────────────────────────────────────
+// Addressed by hole number (1–18). IGrainWithIntegerKey uses long internally.
+// GetPrimaryKeyLong() retrieves the hole number — no lookup table, no parsing.</span>
+
+<span class="kw">public class</span> <span class="ty">HoleGrain</span> : <span class="ty">Grain</span>&lt;<span class="ty">HoleState</span>&gt;, <span class="ty">IHoleGrain</span>
+{
+    <span class="kw">public async</span> <span class="ty">Task</span> RecordScoreAsync(<span class="ty">string</span> golferName, <span class="ty">int</span> strokes)
+    {
+        State.GolferScores[golferName] = strokes;
+        <span class="kw">await</span> WriteStateAsync();
+    }
+
+    <span class="kw">public</span> <span class="ty">Task</span>&lt;<span class="ty">HoleStats</span>&gt; GetStatsAsync()
+    {
+        <span class="cm">// The hole number comes directly from the grain's own key.</span>
+        <span class="hi">var holeNumber = (int)this.GetPrimaryKeyLong();</span>
+        <span class="kw">var</span> par        = CourseData.Par[holeNumber];
+        <span class="kw">var</span> allScores  = State.GolferScores.Values.ToList();
+
+        <span class="kw">return</span> Task.FromResult(<span class="kw">new</span> <span class="ty">HoleStats</span>(
+            HoleNumber:     holeNumber,
+            Par:            par,
+            TimesPlayed:    allScores.Count,
+            ScoringAverage: allScores.Average(),
+            BestScore:      allScores.Min(),
+            WorstScore:     allScores.Max(),
+            Birdies:        allScores.Count(s =&gt; s - par == <span class="num">-1</span>),
+            Pars:           allScores.Count(s =&gt; s - par == <span class="num">0</span>),
+            Bogeys:         allScores.Count(s =&gt; s - par == <span class="num">1</span>)
+            <span class="cm">/* … plus Eagles, DoubleBogeys, Worse */</span>
+        ));
+    }
+}
+
+<span class="cm">// Caller in GolferGrain — note the cast to long:</span>
+<span class="hi">GrainFactory.GetGrain&lt;IHoleGrain&gt;((long)hole)</span>
+
+<span class="cm">// vs. string-keyed grain — syntactically identical, different overload:</span>
+GrainFactory.GetGrain&lt;<span class="ty">ILeaderboardGrain</span>&gt;(tournament)
+
+[<span class="ty">GenerateSerializer</span>]
+<span class="kw">public class</span> <span class="ty">HoleState</span>
+{
+    <span class="cm">// golfer name → strokes on THIS hole. One row per golfer, this hole only.</span>
+    [<span class="ty">Id</span>(<span class="num">0</span>)] <span class="kw">public</span> <span class="ty">Dictionary</span>&lt;<span class="ty">string</span>, <span class="ty">int</span>&gt; GolferScores { <span class="kw">get</span>; <span class="kw">set</span>; } = <span class="kw">new</span>();
+}</pre>
+    </div>
+
+    <!-- LeaderboardGrain -->
+    <div class="tab-panel" id="t-leaderboard">
+<pre><span class="cm">// The Leaderboard grain is updated exclusively by GolferGrain (grain-to-grain).
+// The API never writes to it — only reads from it.
+//
+// PUSH vs. PULL:
+//   Push (this) — GolferGrain sends updated standing on every score write.
+//                 Leaderboard reads are O(1) regardless of field size.
+//   Pull        — Leaderboard would call all 8 GolferGrains on every read.
+//                 That's O(n) fan-out on the hot path.
+//
+// This is the same tradeoff as denormalization in a data warehouse:
+// you pay a little extra on write to make reads instant.</span>
+
+<span class="kw">public class</span> <span class="ty">LeaderboardGrain</span> : <span class="ty">Grain</span>&lt;<span class="ty">LeaderboardState</span>&gt;, <span class="ty">ILeaderboardGrain</span>
+{
+    <span class="kw">public async</span> <span class="ty">Task</span> UpdateStandingAsync(<span class="ty">string</span> golferName, <span class="ty">int</span> scoreToPar,
+                                            <span class="ty">int</span> holesCompleted, <span class="ty">int</span> totalStrokes)
+    {
+        <span class="cm">// Upsert — golfer may already have a standing from a previous hole</span>
+        State.Standings[golferName] = <span class="kw">new</span> <span class="ty">StandingEntry</span>
+        {
+            ScoreToPar     = scoreToPar,
+            HolesCompleted = holesCompleted,
+            TotalStrokes   = totalStrokes
+        };
+        <span class="kw">await</span> WriteStateAsync();
+    }
+
+    <span class="kw">public</span> <span class="ty">Task</span>&lt;<span class="ty">List</span>&lt;<span class="ty">LeaderboardEntry</span>&gt;&gt; GetStandingsAsync()
+    {
+        <span class="cm">// Sort: lowest score-to-par first; ties by most holes completed</span>
+        <span class="kw">var</span> sorted = State.Standings
+            .OrderBy(kv =&gt; kv.Value.ScoreToPar)
+            .ThenByDescending(kv =&gt; kv.Value.HolesCompleted)
+            .ToList();
+
+        <span class="cm">// Assign tied positions (T1, T1, 3 …)</span>
+        <span class="kw">for</span> (<span class="ty">int</span> i = <span class="num">0</span>; i &lt; sorted.Count; i++)
+        {
+            <span class="kw">int</span> pos = (i &gt; <span class="num">0</span> &amp;&amp; sorted[i].Value.ScoreToPar == sorted[i-<span class="num">1</span>].Value.ScoreToPar)
+                ? entries[i-<span class="num">1</span>].Position : i + <span class="num">1</span>;
+            <span class="cm">// … add to entries list</span>
+        }
+        <span class="kw">return</span> Task.FromResult(entries);
+    }
+}</pre>
+    </div>
+
+    <!-- ScoreEndpoints -->
+    <div class="tab-panel" id="t-api">
+<pre><span class="cm">// The REST API endpoint. Notice how thin it is.
+// It calls exactly ONE grain — GolferGrain.
+// That grain coordinates everything else. The API doesn't need to know
+// that a leaderboard or hole stats exist.</span>
+
+app.MapPost(<span class="st">"/scores"</span>, <span class="kw">async</span> (<span class="ty">ScoreRequest</span> req, <span class="ty">IGrainFactory</span> grains) =&gt;
+{
+    <span class="kw">var</span> grain = grains.GetGrain&lt;<span class="ty">IGolferGrain</span>&gt;(req.GolferName);
+    <span class="hi">await grain.RecordScoreAsync(req.Tournament, req.Hole, req.Strokes);</span>
+    <span class="kw">return</span> Results.Ok();
+});
+
+<span class="cm">// That's it. One call. The rest is Orleans.</span>
+
+<span class="cm">// For comparison — leaderboard reads also call one grain:</span>
+app.MapGet(<span class="st">"/leaderboard/{tournament}"</span>, <span class="kw">async</span> (<span class="ty">string</span> tournament, <span class="ty">IGrainFactory</span> grains) =&gt;
+{
+    <span class="kw">var</span> grain = grains.GetGrain&lt;<span class="ty">ILeaderboardGrain</span>&gt;(tournament);
+    <span class="kw">return</span> Results.Ok(<span class="kw">await</span> grain.GetStandingsAsync());
+});
+
+<span class="cm">// ScoreRequest is a simple record — [GenerateSerializer] makes it
+// cross the Orleans wire between API host and silo.</span>
+[<span class="ty">GenerateSerializer</span>]
+<span class="kw">public record</span> <span class="ty">ScoreRequest</span>(
+    [property: <span class="ty">Id</span>(<span class="num">0</span>)] <span class="ty">string</span> GolferName,
+    [property: <span class="ty">Id</span>(<span class="num">1</span>)] <span class="ty">string</span> Tournament,
+    [property: <span class="ty">Id</span>(<span class="num">2</span>)] <span class="ty">int</span>    Hole,
+    [property: <span class="ty">Id</span>(<span class="num">3</span>)] <span class="ty">int</span>    Strokes
+);</pre>
+    </div>
+
+    <!-- IHoleGrain -->
+    <div class="tab-panel" id="t-ihole">
+<pre><span class="cm">// Grain interfaces live in the Contracts project.
+// Both the API and the Silo reference Contracts — it's the shared contract layer.
+// Think of it as your DTO / API contract layer, but for in-process actor calls.</span>
+
+<span class="kw">namespace</span> GolfTourney.Contracts.Grains;
+
+<span class="cm">// IGrainWithIntegerKey tells Orleans: route calls by long key, not string.</span>
+<span class="kw">public interface</span> <span class="ty">IHoleGrain</span> : <span class="hi">IGrainWithIntegerKey</span>
+{
+    <span class="ty">Task</span> RecordScoreAsync(<span class="ty">string</span> golferName, <span class="ty">int</span> strokes);
+    <span class="ty">Task</span>&lt;<span class="ty">HoleStats</span>&gt; GetStatsAsync();
+}
+
+<span class="cm">// vs. string key — same pattern, different marker interface:</span>
+<span class="kw">public interface</span> <span class="ty">IGolferGrain</span> : <span class="hi">IGrainWithStringKey</span>
+{
+    <span class="ty">Task</span> RecordScoreAsync(<span class="ty">string</span> tournament, <span class="ty">int</span> hole, <span class="ty">int</span> strokes);
+    <span class="ty">Task</span>&lt;<span class="ty">GolferScorecard</span>&gt; GetScorecardAsync(<span class="ty">string</span> tournament);
+}
+
+<span class="cm">// Addressing — identical syntax, different overloads of GetGrain&lt;T&gt;():</span>
+grains.GetGrain&lt;<span class="ty">IGolferGrain</span>&gt;(<span class="st">"RoryMcIlroy"</span>)  <span class="cm">// string overload</span>
+grains.GetGrain&lt;<span class="ty">IHoleGrain</span>&gt;(<span class="hi">7L</span>)              <span class="cm">// long overload — hole 7</span>
+
+<span class="cm">// Orleans guarantees: for any given key, exactly one grain instance
+// is active at a time across the entire cluster. No matter how many
+// API servers you run, "RoryMcIlroy" always hits the same grain.</span></pre>
+    </div>
+
+  </div>
+</section>
+
+<!-- ── LIVE API ────────────────────────────────────────────────── -->
+<section id="live-api">
+  <div class="wrap">
+    <div class="section-label">Optional — requires AppHost running</div>
+    <h2>Live API Console</h2>
+    <p>
+      If the GolfTourney AppHost is running locally, enter the API base URL below to
+      interact with real Orleans grains directly from this page.
+    </p>
+
+    <div class="api-toolbar">
+      <input id="api-base-input" type="text" value="http://localhost:5200" placeholder="http://localhost:5200" />
+      <button class="btn btn-green" onclick="connectApi()">Connect</button>
+      <button class="btn btn-ghost" id="btn-simulate" onclick="simulateRound()" disabled>Simulate Round</button>
+      <button class="btn btn-ghost" id="btn-refresh" onclick="loadLeaderboard()" disabled>Refresh</button>
+      <div class="api-status">
+        <span class="dot" id="conn-dot"></span>
+        <span id="conn-label">Not connected</span>
+      </div>
+    </div>
+
+    <div id="lb-container">
+      <div class="api-placeholder">
+        Click <strong>Connect</strong> to load live leaderboard data from the running API.
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ── RUNNING THE PROJECT ────────────────────────────────────── -->
+<section id="running">
+  <div class="wrap">
+    <div class="section-label">Setup</div>
+    <h2>Running the Project</h2>
+
+    <div class="card-grid two">
+      <div class="card">
+        <h3>Prerequisites</h3>
+        <ul class="concept-list">
+          <li><div class="concept-icon">🔧</div><div class="concept-text"><strong>.NET 10 SDK</strong><span>dotnet.microsoft.com/download</span></div></li>
+          <li><div class="concept-icon">🐳</div><div class="concept-text"><strong>Docker Desktop</strong><span>Required for the Aspire dashboard container</span></div></li>
+        </ul>
+      </div>
+      <div class="card">
+        <h3>Quick start</h3>
+<pre style="font-size:.78rem;padding:.75rem 1rem"># 1. Start the Aspire dashboard (Docker)
+docker run -d -p 18888:18888 -p 18890:18890 \
+  -e DOTNET_DASHBOARD_UNSECURED_ALLOW_ANONYMOUS=true \
+  --name golf-aspire \
+  mcr.microsoft.com/dotnet/aspire-dashboard:latest
+
+# 2. Run the AppHost
+cd GolfTourney.AppHost
+dotnet run</pre>
+      </div>
+    </div>
+
+    <div class="card mt2">
+      <h3>Ports</h3>
+      <table class="compare" style="margin-top:.5rem">
+        <thead><tr><th>Service</th><th>URL</th><th>What's there</th></tr></thead>
+        <tbody>
+          <tr><td>Blazor Dashboard</td><td><code>http://localhost:7200</code></td><td>Live leaderboard, scorecards, hole stats, score entry</td></tr>
+          <tr><td>REST API</td><td><code>http://localhost:5200</code></td><td>Swagger UI + all endpoints</td></tr>
+          <tr><td>Aspire Dashboard</td><td><code>http://localhost:18888</code></td><td>Traces, metrics, logs across all services</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+</section>
+
+<!-- ── FOOTER ─────────────────────────────────────────────────── -->
+<footer>
+  <div class="wrap">
+    <p>
+      <strong style="color:var(--gold)">GolfTourney</strong> —
+      Built to teach Microsoft Orleans to developers who think in data.
+    </p>
+    <p style="margin-top:.5rem">
+      <a href="https://github.com/rhaynes123/GolfTournament">GitHub: rhaynes123/GolfTournament</a>
+      &nbsp;·&nbsp;
+      <a href="https://github.com/rhaynes123/WatcherNet">WatcherNet (Orleans basics)</a>
+      &nbsp;·&nbsp;
+      <a href="https://learn.microsoft.com/dotnet/orleans/">Orleans docs</a>
+    </p>
+  </div>
+</footer>
+
+<script>
+// ── Tabs ──────────────────────────────────────────────────────────────────────
+function showTab(id, el) {
+  document.querySelectorAll('.tab-panel').forEach(p => p.classList.remove('active'));
+  document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+  document.getElementById(id).classList.add('active');
+  el.classList.add('active');
+}
+
+// ── Par data ──────────────────────────────────────────────────────────────────
+const PAR = {1:4,2:5,3:4,4:4,5:3,6:5,7:3,8:4,9:4,10:4,11:4,12:3,13:4,14:5,15:4,16:4,17:3,18:5};
+
+// ── Call chain animator ───────────────────────────────────────────────────────
+let tracing = false;
+
+function log(msg, cls='') {
+  const logEl = document.getElementById('chain-log');
+  const now = new Date();
+  const ts = now.toLocaleTimeString('en-US',{hour12:false,hour:'2-digit',minute:'2-digit',second:'2-digit'}) +
+             '.' + String(now.getMilliseconds()).padStart(3,'0');
+  const line = document.createElement('div');
+  line.className = 'log-line';
+  line.innerHTML = `<span class="log-ts">[${ts}]</span> <span class="${cls}">${msg}</span>`;
+  logEl.appendChild(line);
+  logEl.scrollTop = logEl.scrollHeight;
+}
+
+function setNode(id, state, action) {
+  const n = document.getElementById(id);
+  n.classList.remove('active','done');
+  if (state) n.classList.add(state);
+  const a = n.querySelector('[id$="-action"]') || n.lastElementChild;
+  if (a && action) a.textContent = action;
+}
+
+function setArrow(id, active) {
+  const el = document.getElementById(id);
+  if (!el) return;
+  el.style.background = active ? 'var(--g4)' : '#3a6a3a';
+  if (el.tagName === 'DIV' && el.style.borderTop) {
+    el.style.borderTopColor = active ? 'var(--g4)' : '#3a6a3a';
+  }
+}
+
+function setForkArrows(active) {
+  ['a2l','a-horiz','a2r-v','a2l-v'].forEach(id => {
+    const el = document.getElementById(id);
+    if (el) el.style.background = active ? 'var(--g4)' : '#3a6a3a';
+  });
+  ['ah-lb','ah-hole'].forEach(id => {
+    const el = document.getElementById(id);
+    if (el) el.style.borderTopColor = active ? 'var(--g4)' : '#3a6a3a';
+  });
+}
+
+function resetChain() {
+  ['n-api','n-golfer','n-hole','n-lb'].forEach(id => {
+    const n = document.getElementById(id);
+    n.classList.remove('active','done');
+  });
+  setArrow('a1', false);
+  setForkArrows(false);
+  document.getElementById('n-api-action').textContent = 'Waiting…';
+  document.getElementById('n-golfer-action').textContent = 'Waiting…';
+  document.getElementById('n-hole-action').textContent = 'Waiting…';
+  document.getElementById('n-lb-action').textContent = 'Waiting…';
+}
+
+function delay(ms) { return new Promise(r => setTimeout(r, ms)); }
+
+async function runTrace() {
+  if (tracing) return;
+  tracing = true;
+  document.getElementById('run-btn').disabled = true;
+
+  const golfer  = document.getElementById('sel-golfer').value;
+  const hole    = parseInt(document.getElementById('sel-hole').value);
+  const strokes = parseInt(document.getElementById('sel-strokes').value);
+  const par     = PAR[hole];
+  const rel     = strokes - par;
+  const label   = rel <= -3 ? 'Albatross!' : rel === -2 ? 'Eagle!' : rel === -1 ? 'Birdie' :
+                  rel === 0 ? 'Par' : rel === 1 ? 'Bogey' : rel === 2 ? 'Double Bogey' : `+${rel}`;
+
+  document.getElementById('golfer-name-display').textContent = `"${golfer}"`;
+  document.getElementById('hole-key-display').textContent = `HoleGrain(${hole}L)`;
+
+  // Clear log
+  document.getElementById('chain-log').innerHTML = '';
+  resetChain();
+
+  log(`POST /scores  { golfer: "${golfer}", hole: ${hole}, strokes: ${strokes} }`, 'log-arrow');
+  await delay(200);
+
+  // Step 1 — API receives
+  setNode('n-api', 'active', 'Received request');
+  log('API received request — calling GolferGrain…');
+  await delay(700);
+
+  // Step 2 — API → GolferGrain
+  setArrow('a1', true);
+  await delay(300);
+  setNode('n-api', 'done', 'Called GolferGrain ✓');
+  setNode('n-golfer', 'active', 'Updating scorecard…');
+  log(`→ GetGrain<IGolferGrain>("${golfer}").RecordScoreAsync(…)`, 'log-arrow');
+  await delay(500);
+
+  log(`GolferGrain: scores[${hole}] = ${strokes}  (${label})`);
+  await delay(300);
+
+  log('GolferGrain: WriteStateAsync() — persisting scorecard');
+  await delay(600);
+
+  // Step 3 — fork to both grains
+  setNode('n-golfer', 'active', 'Calling 2 grains…');
+  log('GolferGrain: calling LeaderboardGrain + HoleGrain in parallel', 'log-arrow');
+  setForkArrows(true);
+  await delay(350);
+
+  setNode('n-golfer', 'done', 'Fan-out done ✓');
+
+  // Both grains activate simultaneously
+  setNode('n-lb', 'active', 'Updating standings…');
+  setNode('n-hole', 'active', 'Recording score…');
+
+  log(`→ GetGrain<ILeaderboardGrain>("Pebble Beach Pro-Am").UpdateStandingAsync(…)`, 'log-arrow');
+  log(`→ GetGrain<IHoleGrain>(${hole}L).RecordScoreAsync("${golfer}", ${strokes})`, 'log-arrow');
+
+  await delay(700);
+
+  log('LeaderboardGrain: standings upserted + WriteStateAsync()', 'log-ok');
+  setNode('n-lb', 'done', 'Standings updated ✓');
+  await delay(200);
+
+  log(`HoleGrain(${hole}): GolferScores["${golfer}"] = ${strokes} + WriteStateAsync()`, 'log-ok');
+  setNode('n-hole', 'done', 'Score recorded ✓');
+  await delay(400);
+
+  log(`✓ Complete — leaderboard + hole stats updated. ${strokes} strokes on Hole ${hole} Par ${par} = ${label}`, 'log-ok');
+
+  tracing = false;
+  document.getElementById('run-btn').disabled = false;
+}
+
+// ── Live API ──────────────────────────────────────────────────────────────────
+let apiBase = 'http://localhost:5200';
+let connected = false;
+
+function setConnected(ok, msg) {
+  connected = ok;
+  document.getElementById('conn-dot').className = 'dot ' + (ok ? 'connected' : ok === false ? 'error' : '');
+  document.getElementById('conn-label').textContent = msg;
+  document.getElementById('btn-simulate').disabled = !ok;
+  document.getElementById('btn-refresh').disabled = !ok;
+}
+
+async function connectApi() {
+  apiBase = document.getElementById('api-base-input').value.replace(/\/$/, '');
+  setConnected(null, 'Connecting…');
+  try {
+    const r = await fetch(`${apiBase}/leaderboard/Pebble%20Beach%20Pro-Am`, {signal: AbortSignal.timeout(4000)});
+    if (r.ok) {
+      const data = await r.json();
+      setConnected(true, 'Connected');
+      renderLeaderboard(data);
+    } else {
+      setConnected(false, `HTTP ${r.status}`);
+      showPlaceholder('API returned ' + r.status + '. Is the silo running?');
+    }
+  } catch(e) {
+    setConnected(false, 'Unreachable');
+    showPlaceholder('Could not reach ' + apiBase + '. Start the AppHost first.');
+  }
+}
+
+async function loadLeaderboard() {
+  if (!connected) return;
+  try {
+    const r = await fetch(`${apiBase}/leaderboard/Pebble%20Beach%20Pro-Am`);
+    if (r.ok) renderLeaderboard(await r.json());
+  } catch(e) { setConnected(false, 'Lost connection'); }
+}
+
+async function simulateRound() {
+  if (!connected) return;
+  document.getElementById('btn-simulate').disabled = true;
+  document.getElementById('btn-simulate').textContent = 'Simulating…';
+  try {
+    await fetch(`${apiBase}/scores/simulate-round`, {method:'POST'});
+    await loadLeaderboard();
+  } finally {
+    document.getElementById('btn-simulate').disabled = false;
+    document.getElementById('btn-simulate').textContent = 'Simulate Round';
+  }
+}
+
+function scoreClass(s) {
+  if (s <= -2) return 'eagle-p';
+  if (s === -1) return 'birdie-p';
+  if (s === 0)  return 'par-p';
+  if (s === 1)  return 'bogey-p';
+  return 'double-p';
+}
+
+function fmtScore(s) { return s === 0 ? 'E' : s > 0 ? `+${s}` : `${s}`; }
+
+function fmtName(k) {
+  const m = {RoryMcIlroy:'Rory McIlroy',ScottieScheffler:'Scottie Scheffler',
+    TigerWoods:'Tiger Woods',JonRahm:'Jon Rahm',JustinThomas:'Justin Thomas',
+    BrooksKoepka:'Brooks Koepka',DustinJohnson:'Dustin Johnson',CollinMorikawa:'Collin Morikawa'};
+  return m[k] || k;
+}
+
+function showPlaceholder(msg) {
+  document.getElementById('lb-container').innerHTML =
+    `<div class="api-placeholder">${msg}</div>`;
+}
+
+function renderLeaderboard(entries) {
+  if (!entries || entries.length === 0) {
+    document.getElementById('lb-container').innerHTML =
+      `<div class="api-placeholder">No scores yet. Click <strong>Simulate Round</strong> to generate data.</div>`;
+    return;
+  }
+  let rows = entries.map(e => `
+    <tr class="${e.position === 1 ? 'leader-row' : ''}">
+      <td>${e.position === 1 ? '🏆' : e.position}</td>
+      <td><strong>${fmtName(e.golferName)}</strong></td>
+      <td><span class="score-pill ${scoreClass(e.scoreToPar)}">${fmtScore(e.scoreToPar)}</span></td>
+      <td>${e.totalStrokes > 0 ? e.totalStrokes : '—'}</td>
+      <td>${e.holesCompleted === 18 ? 'F' : e.holesCompleted}</td>
+    </tr>`).join('');
+  document.getElementById('lb-container').innerHTML = `
+    <table class="lb-table">
+      <thead><tr><th>Pos</th><th>Golfer</th><th>Score</th><th>Strokes</th><th>Thru</th></tr></thead>
+      <tbody>${rows}</tbody>
+    </table>
+    <p class="text-muted" style="margin-top:.5rem">Data from live Orleans grains · <em>LeaderboardGrain("Pebble Beach Pro-Am")</em></p>`;
+}
+</script>
+</body>
+</html>
