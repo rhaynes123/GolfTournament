@@ -1,0 +1,631 @@
+/* ============================================================
+   GolfTourney Dashboard — Golf Green Theme
+   ============================================================ */
+
+/* ── Reset & base ─────────────────────────────────────────── */
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+:root {
+    --green-900: #1a3a1a;
+    --green-800: #1e4620;
+    --green-700: #245c26;
+    --green-600: #2d7a2f;
+    --green-500: #3a9e3c;
+    --green-400: #52b854;
+    --green-300: #7dd47f;
+    --green-100: #d4edda;
+    --green-50:  #f0faf0;
+
+    --fairway:   #2d7a2f;   /* primary action colour */
+    --rough:     #1e4620;   /* nav / dark panels      */
+    --bunker:    #c8a84b;   /* gold accent — sand      */
+    --flag:      #e74c3c;   /* danger / worst          */
+    --sky:       #f8fcf8;   /* page background         */
+
+    --text-primary:   #1a2e1a;
+    --text-secondary: #4a6b4a;
+    --text-muted:     #7a9b7a;
+    --border:         #c3ddc3;
+
+    /* score colours */
+    --eagle-bg:  #d4f4d4; --eagle-text:  #1a5c1a;
+    --birdie-bg: #e8f7e8; --birdie-text: #2d7a2f;
+    --par-bg:    #f0f7f0; --par-text:    #4a6b4a;
+    --bogey-bg:  #fff3e0; --bogey-text:  #b36b00;
+    --double-bg: #fde8e8; --double-text: #c0392b;
+
+    --font: 'Segoe UI', system-ui, -apple-system, sans-serif;
+    --radius: 0.5rem;
+    --shadow: 0 2px 8px rgba(30, 70, 32, 0.12);
+    --shadow-lg: 0 4px 20px rgba(30, 70, 32, 0.18);
+}
+
+html, body {
+    font-family: var(--font);
+    background: var(--sky);
+    color: var(--text-primary);
+    min-height: 100vh;
+    font-size: 15px;
+    line-height: 1.5;
+}
+
+/* ── Layout shell ─────────────────────────────────────────── */
+.layout {
+    display: grid;
+    grid-template-columns: 220px 1fr;
+    min-height: 100vh;
+}
+
+.main-content {
+    padding: 2rem 2.5rem;
+    max-width: 1100px;
+}
+
+/* ── Navigation ───────────────────────────────────────────── */
+.nav {
+    background: var(--rough);
+    color: #d4edda;
+    display: flex;
+    flex-direction: column;
+    padding: 1.5rem 1rem;
+    gap: 2rem;
+    position: sticky;
+    top: 0;
+    height: 100vh;
+    overflow-y: auto;
+}
+
+.nav-brand {
+    display: flex;
+    align-items: center;
+    gap: 0.6rem;
+    font-size: 1.15rem;
+    font-weight: 700;
+    color: var(--bunker);
+    padding: 0 0.5rem;
+}
+
+.nav-icon { font-size: 1.4rem; }
+
+.nav-links {
+    list-style: none;
+    display: flex;
+    flex-direction: column;
+    gap: 0.2rem;
+    flex: 1;
+}
+
+.nav-links li a {
+    display: block;
+    padding: 0.55rem 0.75rem;
+    border-radius: var(--radius);
+    color: #b8d8b8;
+    text-decoration: none;
+    font-size: 0.9rem;
+    transition: background 0.15s, color 0.15s;
+}
+
+.nav-links li a:hover,
+.nav-links li a.active {
+    background: var(--green-700);
+    color: #fff;
+}
+
+.nav-footer {
+    padding: 0.75rem 0.5rem 0;
+    border-top: 1px solid var(--green-700);
+    font-size: 0.78rem;
+    color: var(--green-300);
+}
+
+.course-name { font-weight: 600; margin-bottom: 0.4rem; color: var(--bunker); }
+
+.status-indicator {
+    display: flex;
+    align-items: center;
+    gap: 0.4rem;
+}
+
+.status-dot {
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    background: var(--green-400);
+    animation: pulse 2s infinite;
+}
+
+@keyframes pulse {
+    0%, 100% { opacity: 1; }
+    50% { opacity: 0.4; }
+}
+
+/* ── Page header ──────────────────────────────────────────── */
+.page-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-start;
+    margin-bottom: 1.75rem;
+    flex-wrap: wrap;
+    gap: 1rem;
+}
+
+.header-actions { display: flex; gap: 0.75rem; flex-wrap: wrap; }
+
+.page-title {
+    font-size: 1.75rem;
+    font-weight: 700;
+    color: var(--green-900);
+    margin-bottom: 0.25rem;
+}
+
+.page-subtitle {
+    color: var(--text-secondary);
+    font-size: 0.9rem;
+    margin-bottom: 1.5rem;
+}
+
+/* ── Cards ────────────────────────────────────────────────── */
+.card {
+    background: #fff;
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 1.25rem 1.5rem;
+    box-shadow: var(--shadow);
+    margin-bottom: 1.25rem;
+}
+
+.card-title {
+    font-weight: 700;
+    font-size: 0.85rem;
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+    color: var(--fairway);
+    margin-bottom: 0.75rem;
+}
+
+/* ── Buttons ──────────────────────────────────────────────── */
+.btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.4rem;
+    padding: 0.5rem 1.1rem;
+    border-radius: var(--radius);
+    border: none;
+    cursor: pointer;
+    font-size: 0.875rem;
+    font-weight: 600;
+    transition: background 0.15s, opacity 0.15s;
+    text-decoration: none;
+}
+
+.btn-primary { background: var(--fairway); color: #fff; }
+.btn-primary:hover:not(:disabled) { background: var(--green-600); }
+.btn-primary:disabled { opacity: 0.55; cursor: default; }
+
+.btn-ghost {
+    background: transparent;
+    border: 1px solid var(--border);
+    color: var(--text-secondary);
+}
+.btn-ghost:hover { background: var(--green-50); border-color: var(--green-300); }
+
+/* ── Alerts ───────────────────────────────────────────────── */
+.alert {
+    padding: 0.75rem 1rem;
+    border-radius: var(--radius);
+    font-size: 0.9rem;
+    margin-bottom: 1rem;
+}
+.alert-success { background: var(--eagle-bg); color: var(--eagle-text); border: 1px solid #a8d8a8; }
+.alert-error   { background: var(--double-bg); color: var(--double-text); border: 1px solid #f0b8b8; }
+
+/* ── Score colour classes ─────────────────────────────────── */
+.eagle  { background: var(--eagle-bg);  color: var(--eagle-text);  }
+.birdie { background: var(--birdie-bg); color: var(--birdie-text); }
+.par    { background: var(--par-bg);    color: var(--par-text);    }
+.bogey  { background: var(--bogey-bg);  color: var(--bogey-text);  }
+.double { background: var(--double-bg); color: var(--double-text); }
+
+/* score cells inside tables */
+.eagle, .birdie, .par, .bogey, .double { border-radius: 0.25rem; }
+
+/* ── Leaderboard table ────────────────────────────────────── */
+.leaderboard-table {
+    width: 100%;
+    border-collapse: collapse;
+    background: #fff;
+    border-radius: var(--radius);
+    overflow: hidden;
+    box-shadow: var(--shadow);
+    margin-bottom: 0.75rem;
+}
+
+.leaderboard-table thead { background: var(--rough); color: #d4edda; }
+.leaderboard-table thead th {
+    padding: 0.75rem 1rem;
+    text-align: left;
+    font-size: 0.8rem;
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+}
+
+.leaderboard-table tbody tr {
+    border-bottom: 1px solid var(--border);
+    transition: background 0.1s;
+}
+.leaderboard-table tbody tr:last-child { border-bottom: none; }
+.leaderboard-table tbody tr:hover { background: var(--green-50); }
+.leaderboard-table tbody tr.leader-row { background: #fffbea; }
+
+.leaderboard-table td { padding: 0.7rem 1rem; font-size: 0.9rem; }
+
+.pos-cell    { width: 50px; font-weight: 700; color: var(--bunker); }
+.name-cell   { font-weight: 600; }
+.score-cell  { font-weight: 700; padding: 0.3rem 0.6rem; border-radius: 0.25rem; text-align: center; min-width: 55px; }
+.strokes-cell, .thru-cell { color: var(--text-secondary); text-align: center; }
+.bar-cell    { width: 120px; }
+.pct-cell    { width: 45px; font-size: 0.8rem; color: var(--text-muted); text-align: right; }
+
+.progress-bar  { background: var(--green-100); border-radius: 99px; height: 6px; overflow: hidden; }
+.progress-fill { background: var(--fairway); height: 100%; border-radius: 99px; transition: width 0.3s; }
+
+.last-updated { font-size: 0.78rem; color: var(--text-muted); margin-top: 0.5rem; }
+
+/* ── Empty state / loading ────────────────────────────────── */
+.empty-state {
+    text-align: center;
+    padding: 3rem 2rem;
+    color: var(--text-muted);
+    background: #fff;
+    border-radius: var(--radius);
+    border: 1px dashed var(--border);
+    margin-bottom: 1rem;
+}
+.empty-state p { margin-bottom: 0.5rem; }
+
+.loading { color: var(--text-muted); font-style: italic; padding: 1rem 0; }
+
+/* ── Two-column layout (Score page) ──────────────────────── */
+.two-col {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 1.5rem;
+    align-items: start;
+}
+
+@media (max-width: 760px) {
+    .two-col { grid-template-columns: 1fr; }
+}
+
+/* ── Forms ────────────────────────────────────────────────── */
+.form-group { margin-bottom: 1rem; }
+
+.form-label {
+    display: block;
+    font-size: 0.85rem;
+    font-weight: 600;
+    color: var(--text-secondary);
+    margin-bottom: 0.35rem;
+}
+
+.form-control {
+    width: 100%;
+    padding: 0.5rem 0.75rem;
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    font-size: 0.9rem;
+    font-family: var(--font);
+    background: #fff;
+    color: var(--text-primary);
+    transition: border-color 0.15s, box-shadow 0.15s;
+}
+
+.form-control:focus {
+    outline: none;
+    border-color: var(--fairway);
+    box-shadow: 0 0 0 3px rgba(45, 122, 47, 0.15);
+}
+
+/* ── Score preview pill (Score page) ─────────────────────── */
+.score-preview {
+    padding: 0.6rem 1rem;
+    border-radius: var(--radius);
+    font-size: 0.9rem;
+    margin-bottom: 0.75rem;
+    border: 1px solid transparent;
+}
+.score-preview.eagle  { border-color: #a8d8a8; }
+.score-preview.birdie { border-color: #b8e0b8; }
+.score-preview.par    { border-color: var(--border); }
+.score-preview.bogey  { border-color: #f0d4a0; }
+.score-preview.double { border-color: #f0b8b8; }
+
+/* ── Grain note card (Score page) ────────────────────────── */
+.grain-note {
+    border-left: 4px solid var(--bunker);
+}
+
+.call-chain {
+    list-style: none;
+    display: flex;
+    flex-direction: column;
+    gap: 0.6rem;
+    margin-bottom: 0.75rem;
+}
+
+.call-chain li {
+    display: flex;
+    align-items: flex-start;
+    gap: 0.5rem;
+    font-size: 0.875rem;
+    color: var(--text-secondary);
+}
+
+.chain-step {
+    background: var(--rough);
+    color: var(--bunker);
+    font-size: 0.7rem;
+    font-weight: 700;
+    padding: 0.15rem 0.4rem;
+    border-radius: 0.25rem;
+    white-space: nowrap;
+    margin-top: 0.1rem;
+}
+
+.chain-note { font-size: 0.82rem; color: var(--text-muted); }
+
+code {
+    background: var(--green-50);
+    border: 1px solid var(--border);
+    border-radius: 0.25rem;
+    padding: 0.1em 0.35em;
+    font-size: 0.85em;
+    color: var(--green-800);
+    font-family: 'Cascadia Code', 'Fira Code', Consolas, monospace;
+}
+
+/* ── Scorecard ────────────────────────────────────────────── */
+.search-bar {
+    display: flex;
+    gap: 0.75rem;
+    align-items: center;
+    margin-bottom: 1.5rem;
+    flex-wrap: wrap;
+}
+
+.scorecard-header {
+    background: var(--rough);
+    color: #fff;
+    border-radius: var(--radius);
+    padding: 1rem 1.5rem;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 1.25rem;
+    flex-wrap: wrap;
+    gap: 0.75rem;
+}
+
+.golfer-name   { font-size: 1.25rem; font-weight: 700; }
+.tournament-name { color: #a0c8a0; font-size: 0.9rem; margin-left: 0.25rem; }
+
+.total-score {
+    font-size: 1.5rem;
+    font-weight: 700;
+    padding: 0.4rem 0.9rem;
+    border-radius: var(--radius);
+}
+.total-strokes { font-size: 0.8rem; font-weight: 400; margin-left: 0.4rem; opacity: 0.85; }
+
+/* Scorecard grid (traditional layout) */
+.scorecard-section { margin-bottom: 1.25rem; }
+
+.section-label {
+    font-weight: 700;
+    font-size: 0.8rem;
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
+    color: var(--fairway);
+    margin-bottom: 0.4rem;
+}
+
+.scorecard-grid {
+    background: #fff;
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    overflow: hidden;
+    box-shadow: var(--shadow);
+}
+
+.scorecard-row {
+    display: grid;
+    grid-template-columns: 70px repeat(9, 1fr) 60px;
+    border-bottom: 1px solid var(--border);
+}
+.scorecard-row:last-child { border-bottom: none; }
+
+.hole-label {
+    padding: 0.5rem 0.75rem;
+    font-weight: 700;
+    font-size: 0.8rem;
+    color: var(--text-secondary);
+    background: var(--green-50);
+    display: flex;
+    align-items: center;
+}
+
+.hole-cell {
+    padding: 0.5rem 0;
+    text-align: center;
+    font-size: 0.875rem;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+}
+
+.hole-total {
+    padding: 0.5rem 0;
+    text-align: center;
+    font-weight: 700;
+    font-size: 0.875rem;
+    background: var(--green-50);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    border-left: 1px solid var(--border);
+}
+
+.header-row .hole-cell  { font-weight: 700; font-size: 0.8rem; color: var(--text-secondary); }
+.par-row .hole-cell     { color: var(--text-muted); font-size: 0.82rem; }
+
+.score-cell {
+    font-weight: 700;
+    border-radius: 0.2rem;
+    margin: 0.2rem;
+}
+
+.empty-hole { color: var(--text-muted); }
+
+/* Score legend */
+.scorecard-legend {
+    display: flex;
+    gap: 0.75rem;
+    flex-wrap: wrap;
+    margin-top: 0.75rem;
+}
+
+.legend-item {
+    padding: 0.25rem 0.6rem;
+    border-radius: 0.25rem;
+    font-size: 0.78rem;
+    font-weight: 600;
+}
+
+/* ── Hole Stats page ──────────────────────────────────────── */
+.hole-selector {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.4rem;
+    margin-bottom: 1.5rem;
+}
+
+.hole-btn {
+    min-width: 42px;
+    justify-content: center;
+    padding: 0.4rem 0.5rem;
+    font-size: 0.85rem;
+}
+
+.hole-header {
+    display: flex;
+    align-items: center;
+    gap: 1rem;
+    margin-bottom: 1.25rem;
+    flex-wrap: wrap;
+}
+
+.hole-number {
+    font-size: 1.5rem;
+    font-weight: 700;
+    color: var(--green-900);
+}
+
+.hole-par {
+    background: var(--rough);
+    color: #d4edda;
+    padding: 0.25rem 0.6rem;
+    border-radius: 0.25rem;
+    font-size: 0.85rem;
+    font-weight: 600;
+}
+
+.scoring-avg {
+    padding: 0.25rem 0.6rem;
+    border-radius: 0.25rem;
+    font-size: 0.85rem;
+    font-weight: 600;
+}
+
+/* Stats grid */
+.stats-grid {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 1rem;
+    margin-bottom: 1.25rem;
+}
+
+@media (max-width: 640px) {
+    .stats-grid { grid-template-columns: repeat(2, 1fr); }
+}
+
+.stat-card {
+    background: #fff;
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 1rem;
+    text-align: center;
+    box-shadow: var(--shadow);
+}
+
+.stat-label {
+    font-size: 0.75rem;
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+    color: var(--text-muted);
+    margin-bottom: 0.4rem;
+}
+
+.stat-value {
+    font-size: 1.6rem;
+    font-weight: 700;
+    border-radius: 0.25rem;
+    padding: 0.1rem 0.3rem;
+}
+
+/* Distribution bars */
+.distribution { display: flex; flex-direction: column; gap: 0.5rem; }
+
+.dist-row {
+    display: grid;
+    grid-template-columns: 80px 1fr 80px;
+    align-items: center;
+    gap: 0.75rem;
+}
+
+.dist-label {
+    font-size: 0.82rem;
+    font-weight: 600;
+    color: var(--text-secondary);
+    text-align: right;
+}
+
+.dist-bar-wrap {
+    background: var(--green-100);
+    border-radius: 99px;
+    height: 14px;
+    overflow: hidden;
+}
+
+.dist-bar {
+    height: 100%;
+    border-radius: 99px;
+    transition: width 0.4s;
+    min-width: 2px;
+}
+
+.dist-bar.eagle  { background: var(--eagle-text); }
+.dist-bar.birdie { background: var(--birdie-text); }
+.dist-bar.par    { background: var(--green-400); }
+.dist-bar.bogey  { background: #d4870a; }
+.dist-bar.double { background: #c0392b; }
+
+.dist-count { font-size: 0.8rem; color: var(--text-muted); }
+
+/* ── Responsive ───────────────────────────────────────────── */
+@media (max-width: 900px) {
+    .layout { grid-template-columns: 1fr; }
+    .nav { position: static; height: auto; flex-direction: row; flex-wrap: wrap; padding: 0.75rem 1rem; }
+    .nav-footer { display: none; }
+    .main-content { padding: 1.25rem; }
+}

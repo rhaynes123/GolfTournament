@@ -1,0 +1,118 @@
+@page "/holes"
+@rendermode InteractiveServer
+@inject IHttpClientFactory HttpClientFactory
+
+<PageTitle>GolfTourney — Hole Statistics</PageTitle>
+
+<h1 class="page-title">Hole Difficulty Analysis</h1>
+<p class="page-subtitle">Scoring statistics per hole — each hole is an integer-keyed Orleans grain</p>
+
+<div class="hole-selector">
+    @for (int h = 1; h <= 18; h++)
+    {
+        var hole = h;
+        <button class="btn @(selectedHole == hole ? "btn-primary" : "btn-ghost") hole-btn"
+                @onclick="() => LoadHole(hole)">@hole</button>
+    }
+</div>
+
+@if (loading) { <p class="loading">Loading hole data...</p> }
+else if (stats is not null)
+{
+    <div class="hole-header">
+        <span class="hole-number">Hole @stats.HoleNumber</span>
+        <span class="hole-par">Par @stats.Par</span>
+        @if (stats.TimesPlayed > 0)
+        {
+            <span class="scoring-avg @AvgClass(stats.ScoringAverage, stats.Par)">
+                Avg: @stats.ScoringAverage.ToString("F2")
+                (@FormatScore(stats.ScoringAverage - stats.Par))
+            </span>
+        }
+    </div>
+
+    @if (stats.TimesPlayed == 0)
+    {
+        <div class="empty-state">No scores recorded for this hole yet. Simulate a round first.</div>
+    }
+    else
+    {
+        <div class="stats-grid">
+            <div class="stat-card">
+                <div class="stat-label">Times Played</div>
+                <div class="stat-value">@stats.TimesPlayed</div>
+            </div>
+            <div class="stat-card">
+                <div class="stat-label">Best Score</div>
+                <div class="stat-value eagle">@stats.BestScore</div>
+            </div>
+            <div class="stat-card">
+                <div class="stat-label">Worst Score</div>
+                <div class="stat-value double">@stats.WorstScore</div>
+            </div>
+            <div class="stat-card">
+                <div class="stat-label">Avg vs Par</div>
+                <div class="stat-value @AvgClass(stats.ScoringAverage, stats.Par)">
+                    @FormatScore(stats.ScoringAverage - stats.Par)
+                </div>
+            </div>
+        </div>
+
+        <div class="card">
+            <div class="card-title">Scoring Distribution</div>
+            <div class="distribution">
+                @RenderBar("Albatross", stats.Albatrosses, stats.TimesPlayed, "eagle")
+                @RenderBar("Eagle",     stats.Eagles,      stats.TimesPlayed, "eagle")
+                @RenderBar("Birdie",    stats.Birdies,     stats.TimesPlayed, "birdie")
+                @RenderBar("Par",       stats.Pars,        stats.TimesPlayed, "par")
+                @RenderBar("Bogey",     stats.Bogeys,      stats.TimesPlayed, "bogey")
+                @RenderBar("Double+",  stats.DoubleBogeys + stats.Worse, stats.TimesPlayed, "double")
+            </div>
+        </div>
+
+        <div class="grain-note card">
+            <div class="card-title">Orleans: Integer Key</div>
+            <p>This hole's data lives in <code>IHoleGrain</code> addressed by key <code>@stats.HoleNumber</code> (a <code>long</code>).
+            Calling <code>GetGrain&lt;IHoleGrain&gt;(@stats.HoleNumber)</code> always returns the same grain instance — no string parsing, no lookup.</p>
+            <p style="margin-top: 0.5rem;">Its state was written by <code>GolferGrain</code> via a grain-to-grain call, not by the API directly.</p>
+        </div>
+    }
+}
+
+@code {
+    private static readonly Dictionary<int, int> Pars = new()
+    {
+        [1]=4,[2]=5,[3]=4,[4]=4,[5]=3,[6]=5,[7]=3,[8]=4,[9]=4,
+        [10]=4,[11]=4,[12]=3,[13]=4,[14]=5,[15]=4,[16]=4,[17]=3,[18]=5
+    };
+
+    private HoleStats? stats;
+    private int selectedHole = 0;
+    private bool loading = false;
+
+    private async Task LoadHole(int hole)
+    {
+        selectedHole = hole; loading = true; stats = null;
+        try
+        {
+            var client = HttpClientFactory.CreateClient("api");
+            stats = await client.GetFromJsonAsync<HoleStats>($"/holes/{hole}/stats");
+        }
+        finally { loading = false; }
+    }
+
+    private RenderFragment RenderBar(string label, int count, int total, string cls) => __builder =>
+    {
+        var pct = total > 0 ? count * 100 / total : 0;
+        <div class="dist-row">
+            <span class="dist-label">@label</span>
+            <div class="dist-bar-wrap">
+                <div class="dist-bar @cls" style="width: @pct%"></div>
+            </div>
+            <span class="dist-count">@count (@pct%)</span>
+        </div>;
+    };
+
+    private static string FormatScore(double d) => d == 0 ? "E" : d > 0 ? $"+{d:F2}" : $"{d:F2}";
+    private static string AvgClass(double avg, int par) => avg < par ? "birdie" : avg > par ? "bogey" : "par";
+}

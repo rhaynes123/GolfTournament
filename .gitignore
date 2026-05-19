@@ -1,0 +1,16 @@
+## .NET gitignore
+bin/
+obj/
+*.user
+.vs/
+.idea/
+*.suo
+*.userprefs
+.DS_Store
+
+# Aspire generated
+.aspire/
+
+# NuGet
+packages/
+*.nupkg

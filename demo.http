@@ -1,0 +1,113 @@
+### GolfTourney — API demo file
+### Works with VS Code REST Client or JetBrains HTTP Client
+### Start the AppHost first: cd GolfTourney.AppHost && dotnet run
+
+@api = http://localhost:5200
+@tournament = Pebble Beach Pro-Am
+
+# ─────────────────────────────────────────────────────────────
+# STEP 1 — Simulate a full round (fastest way to seed data)
+# Sends 144 scores (8 golfers × 18 holes) through Orleans grains
+# ─────────────────────────────────────────────────────────────
+
+### Simulate a full 18-hole round for all 8 golfers
+POST {{api}}/scores/simulate-round
+
+###
+
+# ─────────────────────────────────────────────────────────────
+# STEP 2 — View the leaderboard
+# Updated in real-time by LeaderboardGrain (push, not poll)
+# ─────────────────────────────────────────────────────────────
+
+### Get live tournament leaderboard
+GET {{api}}/leaderboard/{{tournament}}
+
+###
+
+# ─────────────────────────────────────────────────────────────
+# STEP 3 — Individual scorecards
+# Each golfer is a separate Orleans grain keyed by name
+# ─────────────────────────────────────────────────────────────
+
+### Rory McIlroy scorecard
+GET {{api}}/golfers/RoryMcIlroy/scorecard?tournament={{tournament}}
+
+### Scottie Scheffler scorecard
+GET {{api}}/golfers/ScottieScheffler/scorecard?tournament={{tournament}}
+
+### Tiger Woods scorecard
+GET {{api}}/golfers/TigerWoods/scorecard?tournament={{tournament}}
+
+### Jon Rahm scorecard
+GET {{api}}/golfers/JonRahm/scorecard?tournament={{tournament}}
+
+###
+
+# ─────────────────────────────────────────────────────────────
+# STEP 4 — Hole statistics
+# Each hole is an integer-keyed grain: GetGrain<IHoleGrain>((long)7)
+# ─────────────────────────────────────────────────────────────
+
+### Hole 7 stats (Par 3 — toughest short hole at Pebble)
+GET {{api}}/holes/7/stats
+
+### Hole 17 stats (Par 3 — iconic ocean hole)
+GET {{api}}/holes/17/stats
+
+### Hole 18 stats (Par 5 — finishing hole)
+GET {{api}}/holes/18/stats
+
+### Hole 1 stats
+GET {{api}}/holes/1/stats
+
+###
+
+# ─────────────────────────────────────────────────────────────
+# STEP 5 — Record a single score manually
+# One API call → GolferGrain → LeaderboardGrain + HoleGrain
+# ─────────────────────────────────────────────────────────────
+
+### Birdie on hole 1 for Rory (3 strokes, par 4)
+POST {{api}}/scores
+Content-Type: application/json
+
+{
+  "golferName": "RoryMcIlroy",
+  "tournament": "Pebble Beach Pro-Am",
+  "hole": 1,
+  "strokes": 3
+}
+
+### Eagle on hole 2 for Tiger (3 strokes, par 5)
+POST {{api}}/scores
+Content-Type: application/json
+
+{
+  "golferName": "TigerWoods",
+  "tournament": "Pebble Beach Pro-Am",
+  "hole": 2,
+  "strokes": 3
+}
+
+### Bogey on hole 7 for Brooks (par 3, difficult shot)
+POST {{api}}/scores
+Content-Type: application/json
+
+{
+  "golferName": "BrooksKoepka",
+  "tournament": "Pebble Beach Pro-Am",
+  "hole": 7,
+  "strokes": 4
+}
+
+###
+
+# ─────────────────────────────────────────────────────────────
+# RESET — Clear all data and start fresh
+# ─────────────────────────────────────────────────────────────
+
+### Reset leaderboard (clears standings for this tournament)
+POST {{api}}/leaderboard/{{tournament}}/reset
+
+###

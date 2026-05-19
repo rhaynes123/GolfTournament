@@ -1,0 +1,125 @@
+@page "/scorecard"
+@rendermode InteractiveServer
+@inject IHttpClientFactory HttpClientFactory
+
+<PageTitle>GolfTourney — Scorecard</PageTitle>
+
+<h1 class="page-title">Golfer Scorecard</h1>
+<p class="page-subtitle">Hole-by-hole breakdown with score relative to par</p>
+
+<div class="search-bar">
+    <select class="form-control" @bind="selectedGolfer" style="max-width: 280px;">
+        <option value="">-- Select golfer --</option>
+        @foreach (var g in Golfers)
+        {
+            <option value="@g.Key">@g.Display</option>
+        }
+    </select>
+    <button class="btn btn-primary" @onclick="LoadScorecard" disabled="@(string.IsNullOrEmpty(selectedGolfer))">View</button>
+</div>
+
+@if (loading) { <p class="loading">Loading scorecard...</p> }
+else if (card is not null)
+{
+    <div class="scorecard-header">
+        <div>
+            <span class="golfer-name">@FormatName(card.GolferName)</span>
+            <span class="tournament-name">· @card.Tournament</span>
+        </div>
+        <div class="total-score @ScoreClass(card.TotalScoreToPar)">
+            @FormatScore(card.TotalScoreToPar)
+            <span class="total-strokes">(@card.TotalStrokes strokes, @card.HolesCompleted holes)</span>
+        </div>
+    </div>
+
+    @* Traditional golf scorecard layout *@
+    @foreach (var nine in new[] { (1, 9, "Front Nine"), (10, 18, "Back Nine") })
+    {
+        var holes = Enumerable.Range(nine.Item1, nine.Item2 - nine.Item1 + 1).ToList();
+        var nineStrokes = holes.Where(h => card.Scores.ContainsKey(h)).Sum(h => card.Scores[h]);
+        var ninePar = holes.Sum(h => Pars[h]);
+
+        <div class="scorecard-section">
+            <div class="section-label">@nine.Item3</div>
+            <div class="scorecard-grid">
+                <div class="scorecard-row header-row">
+                    <div class="hole-label">Hole</div>
+                    @foreach (var h in holes) { <div class="hole-cell">@h</div> }
+                    <div class="hole-total">Total</div>
+                </div>
+                <div class="scorecard-row par-row">
+                    <div class="hole-label">Par</div>
+                    @foreach (var h in holes) { <div class="hole-cell">@Pars[h]</div> }
+                    <div class="hole-total">@ninePar</div>
+                </div>
+                <div class="scorecard-row score-row">
+                    <div class="hole-label">Score</div>
+                    @foreach (var h in holes)
+                    {
+                        @if (card.Scores.TryGetValue(h, out var strokes))
+                        {
+                            var rel = card.ScoreVsPar.GetValueOrDefault(h, 0);
+                            <div class="hole-cell score-cell @ScoreClass(rel)" title="@ScoreLabel(rel)">@strokes</div>
+                        }
+                        else
+                        {
+                            <div class="hole-cell empty-hole">–</div>
+                        }
+                    }
+                    <div class="hole-total @(nineStrokes > 0 ? ScoreClass(nineStrokes - ninePar) : "")">
+                        @(nineStrokes > 0 ? nineStrokes.ToString() : "—")
+                    </div>
+                </div>
+            </div>
+        </div>
+    }
+
+    <div class="scorecard-legend">
+        <span class="legend-item eagle">Eagle (−2)</span>
+        <span class="legend-item birdie">Birdie (−1)</span>
+        <span class="legend-item par">Par</span>
+        <span class="legend-item bogey">Bogey (+1)</span>
+        <span class="legend-item double">Double+ (+2)</span>
+    </div>
+}
+
+@code {
+    private static readonly Dictionary<int, int> Pars = new()
+    {
+        [1]=4,[2]=5,[3]=4,[4]=4,[5]=3,[6]=5,[7]=3,[8]=4,[9]=4,
+        [10]=4,[11]=4,[12]=3,[13]=4,[14]=5,[15]=4,[16]=4,[17]=3,[18]=5
+    };
+
+    private static readonly (string Key, string Display)[] Golfers =
+    [
+        ("RoryMcIlroy", "Rory McIlroy"),
+        ("ScottieScheffler", "Scottie Scheffler"),
+        ("TigerWoods", "Tiger Woods"),
+        ("JonRahm", "Jon Rahm"),
+        ("JustinThomas", "Justin Thomas"),
+        ("BrooksKoepka", "Brooks Koepka"),
+        ("DustinJohnson", "Dustin Johnson"),
+        ("CollinMorikawa", "Collin Morikawa"),
+    ];
+
+    private string selectedGolfer = "";
+    private GolferScorecard? card;
+    private bool loading = false;
+
+    private async Task LoadScorecard()
+    {
+        loading = true; card = null;
+        try
+        {
+            var client = HttpClientFactory.CreateClient("api");
+            card = await client.GetFromJsonAsync<GolferScorecard>(
+                $"/golfers/{selectedGolfer}/scorecard?tournament={Uri.EscapeDataString("Pebble Beach Pro-Am")}");
+        }
+        finally { loading = false; }
+    }
+
+    private static string FormatName(string key) => Golfers.FirstOrDefault(g => g.Key == key).Display ?? key;
+    private static string FormatScore(int s) => s == 0 ? "E" : s > 0 ? $"+{s}" : $"{s}";
+    private static string ScoreLabel(int rel) => rel switch { <= -3 => "Albatross", -2 => "Eagle", -1 => "Birdie", 0 => "Par", 1 => "Bogey", 2 => "Double Bogey", _ => $"+{rel}" };
+    private static string ScoreClass(int rel) => rel switch { <= -2 => "eagle", -1 => "birdie", 0 => "par", 1 => "bogey", _ => "double" };
+}

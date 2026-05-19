@@ -1,0 +1,154 @@
+@page "/"
+@rendermode InteractiveServer
+@inject IHttpClientFactory HttpClientFactory
+@implements IDisposable
+
+<PageTitle>GolfTourney — Leaderboard</PageTitle>
+
+<div class="page-header">
+    <div>
+        <h1 class="page-title">Tournament Leaderboard</h1>
+        <p class="page-subtitle">@CourseData.DefaultTournament · @CourseData.CourseName · Par @CourseData.TotalPar</p>
+    </div>
+    <div class="header-actions">
+        <button class="btn btn-primary" @onclick="SimulateRound" disabled="@simulating">
+            @(simulating ? "Simulating..." : "Simulate Round")
+        </button>
+        <button class="btn btn-ghost" @onclick="LoadData">Refresh</button>
+    </div>
+</div>
+
+@if (!string.IsNullOrEmpty(message))
+{
+    <div class="alert alert-success">@message</div>
+}
+
+@if (loading)
+{
+    <p class="loading">Loading leaderboard...</p>
+}
+else if (entries is { Count: 0 })
+{
+    <div class="empty-state">
+        <p>No scores recorded yet.</p>
+        <p>Click <strong>Simulate Round</strong> to generate a full 18-hole round for 8 PGA Tour pros.</p>
+    </div>
+}
+else if (entries is not null)
+{
+    <table class="leaderboard-table">
+        <thead>
+            <tr>
+                <th>Pos</th>
+                <th>Golfer</th>
+                <th>Score</th>
+                <th>Strokes</th>
+                <th>Thru</th>
+                <th colspan="2">Progress</th>
+            </tr>
+        </thead>
+        <tbody>
+            @foreach (var e in entries)
+            {
+                <tr class="@(e.Position == 1 ? "leader-row" : "")">
+                    <td class="pos-cell">@(e.Position == 1 ? "🏆" : e.Position.ToString())</td>
+                    <td class="name-cell">@FormatName(e.GolferName)</td>
+                    <td class="score-cell @ScoreClass(e.ScoreToPar)">@e.ScoreDisplay</td>
+                    <td class="strokes-cell">@(e.TotalStrokes > 0 ? e.TotalStrokes.ToString() : "—")</td>
+                    <td class="thru-cell">@(e.HolesCompleted == 18 ? "F" : e.HolesCompleted.ToString())</td>
+                    <td class="bar-cell">
+                        <div class="progress-bar">
+                            <div class="progress-fill" style="width: @(e.HolesCompleted * 100 / 18)%"></div>
+                        </div>
+                    </td>
+                    <td class="pct-cell">@(e.HolesCompleted * 100 / 18)%</td>
+                </tr>
+            }
+        </tbody>
+    </table>
+
+    @if (lastUpdated != default)
+    {
+        <p class="last-updated">Last updated @lastUpdated.ToLocalTime().ToString("HH:mm:ss") · Auto-refreshes every 5s</p>
+    }
+}
+
+@code {
+    // Inline course data since Contracts aren't referenced by Dashboard
+    private static class CourseData
+    {
+        public const string DefaultTournament = "Pebble Beach Pro-Am";
+        public const string CourseName = "Pebble Beach Golf Links";
+        public const int TotalPar = 72;
+    }
+
+    private List<LeaderboardEntry>? entries;
+    private bool loading = true;
+    private bool simulating = false;
+    private string message = "";
+    private DateTimeOffset lastUpdated;
+    private Timer? timer;
+
+    protected override async Task OnInitializedAsync()
+    {
+        await LoadData();
+        timer = new Timer(async _ => { await LoadData(); await InvokeAsync(StateHasChanged); },
+            null, TimeSpan.FromSeconds(5), TimeSpan.FromSeconds(5));
+    }
+
+    private async Task LoadData()
+    {
+        try
+        {
+            var client = HttpClientFactory.CreateClient("api");
+            entries = await client.GetFromJsonAsync<List<LeaderboardEntry>>(
+                $"/leaderboard/{Uri.EscapeDataString(CourseData.DefaultTournament)}");
+            lastUpdated = DateTimeOffset.UtcNow;
+        }
+        catch { }
+        finally { loading = false; }
+    }
+
+    private async Task SimulateRound()
+    {
+        simulating = true;
+        try
+        {
+            var client = HttpClientFactory.CreateClient("api");
+            var resp = await client.PostAsync("/scores/simulate-round", null);
+            if (resp.IsSuccessStatusCode)
+            {
+                message = "Round simulated. 8 golfers have completed 18 holes at Pebble Beach.";
+                await LoadData();
+                StateHasChanged();
+                await Task.Delay(4000);
+                message = "";
+            }
+        }
+        finally { simulating = false; }
+    }
+
+    private static string FormatName(string key) => key switch
+    {
+        "RoryMcIlroy"      => "Rory McIlroy",
+        "ScottieScheffler" => "Scottie Scheffler",
+        "TigerWoods"       => "Tiger Woods",
+        "JonRahm"          => "Jon Rahm",
+        "JustinThomas"     => "Justin Thomas",
+        "BrooksKoepka"     => "Brooks Koepka",
+        "DustinJohnson"    => "Dustin Johnson",
+        "CollinMorikawa"   => "Collin Morikawa",
+        _                  => key
+    };
+
+    private static string ScoreClass(int scoreToPar) => scoreToPar switch
+    {
+        <= -2 => "eagle",
+        -1    => "birdie",
+        0     => "par",
+        1     => "bogey",
+        _     => "double"
+    };
+
+    public void Dispose() => timer?.Dispose();
+}

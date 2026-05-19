@@ -1,0 +1,134 @@
+@page "/score"
+@rendermode InteractiveServer
+@inject IHttpClientFactory HttpClientFactory
+
+<PageTitle>GolfTourney — Enter Score</PageTitle>
+
+<h1 class="page-title">Enter Score</h1>
+<p class="page-subtitle">Recording a score calls one grain — which then calls two more</p>
+
+<div class="two-col">
+    <div class="card">
+        <div class="form-group">
+            <label class="form-label">Golfer</label>
+            <select class="form-control" @bind="golfer">
+                <option value="">-- Select --</option>
+                <option value="RoryMcIlroy">Rory McIlroy</option>
+                <option value="ScottieScheffler">Scottie Scheffler</option>
+                <option value="TigerWoods">Tiger Woods</option>
+                <option value="JonRahm">Jon Rahm</option>
+                <option value="JustinThomas">Justin Thomas</option>
+                <option value="BrooksKoepka">Brooks Koepka</option>
+                <option value="DustinJohnson">Dustin Johnson</option>
+                <option value="CollinMorikawa">Collin Morikawa</option>
+            </select>
+        </div>
+        <div class="form-group">
+            <label class="form-label">Hole</label>
+            <select class="form-control" @bind="hole">
+                <option value="0">-- Select --</option>
+                @for (int h = 1; h <= 18; h++)
+                {
+                    var n = h;
+                    <option value="@n">Hole @n (Par @Pars[n])</option>
+                }
+            </select>
+        </div>
+        <div class="form-group">
+            <label class="form-label">Strokes</label>
+            <input class="form-control" type="number" @bind="strokes" min="1" max="12" />
+        </div>
+
+        @if (hole > 0 && strokes > 0)
+        {
+            var rel = strokes - Pars[hole];
+            <div class="score-preview @ScoreClass(rel)">
+                @strokes strokes on Par @Pars[hole] = <strong>@ScoreLabel(rel)</strong>
+            </div>
+        }
+
+        <button class="btn btn-primary" @onclick="Submit"
+                disabled="@(!IsValid || submitting)" style="width: 100%; margin-top: 0.75rem;">
+            @(submitting ? "Recording..." : "Record Score")
+        </button>
+
+        @if (!string.IsNullOrEmpty(successMsg)) { <div class="alert alert-success" style="margin-top: 1rem;">@successMsg</div> }
+        @if (!string.IsNullOrEmpty(errorMsg))   { <div class="alert alert-error" style="margin-top: 1rem;">@errorMsg</div> }
+    </div>
+
+    <div class="card grain-note">
+        <div class="card-title">What happens when you click Record</div>
+        <ol class="call-chain">
+            <li>
+                <span class="chain-step">API</span>
+                calls <code>GolferGrain("@(string.IsNullOrEmpty(golfer) ? "…" : golfer)")</code>
+            </li>
+            <li>
+                <span class="chain-step">GolferGrain</span>
+                updates its scorecard and calls
+                <code>LeaderboardGrain("Pebble Beach Pro-Am")</code>
+            </li>
+            <li>
+                <span class="chain-step">GolferGrain</span>
+                also calls
+                <code>HoleGrain(@(hole > 0 ? hole.ToString() : "…"))</code>
+                (integer key)
+            </li>
+            <li>
+                <span class="chain-step">Leaderboard</span>
+                updates standings instantly — no batch job, no event stream
+            </li>
+        </ol>
+        <p class="chain-note">The API makes <strong>one call</strong>. Orleans grains coordinate the rest.</p>
+    </div>
+</div>
+
+@code {
+    private static readonly Dictionary<int, int> Pars = new()
+    {
+        [1]=4,[2]=5,[3]=4,[4]=4,[5]=3,[6]=5,[7]=3,[8]=4,[9]=4,
+        [10]=4,[11]=4,[12]=3,[13]=4,[14]=5,[15]=4,[16]=4,[17]=3,[18]=5
+    };
+
+    private string golfer = "";
+    private int hole = 0;
+    private int strokes = 4;
+    private bool submitting = false;
+    private string successMsg = "";
+    private string errorMsg = "";
+
+    private bool IsValid => !string.IsNullOrEmpty(golfer) && hole > 0 && strokes > 0;
+
+    private async Task Submit()
+    {
+        submitting = true; successMsg = ""; errorMsg = "";
+        try
+        {
+            var client = HttpClientFactory.CreateClient("api");
+            var req = new ScoreRequest(golfer, "Pebble Beach Pro-Am", hole, strokes);
+            var resp = await client.PostAsJsonAsync("/scores", req);
+            if (resp.IsSuccessStatusCode)
+            {
+                var rel = strokes - Pars[hole];
+                successMsg = $"{FormatName(golfer)} recorded {strokes} ({ScoreLabel(rel)}) on Hole {hole}. Leaderboard updated.";
+            }
+            else { errorMsg = "Failed to record score."; }
+        }
+        catch { errorMsg = "Connection error. Is the silo running?"; }
+        finally { submitting = false; }
+    }
+
+    private static string FormatName(string key) => key switch
+    {
+        "RoryMcIlroy" => "Rory McIlroy", "ScottieScheffler" => "Scottie Scheffler",
+        "TigerWoods" => "Tiger Woods", "JonRahm" => "Jon Rahm",
+        "JustinThomas" => "Justin Thomas", "BrooksKoepka" => "Brooks Koepka",
+        "DustinJohnson" => "Dustin Johnson", "CollinMorikawa" => "Collin Morikawa",
+        _ => key
+    };
+
+    private static string ScoreLabel(int rel) => rel switch
+    { <= -3 => "Albatross!", -2 => "Eagle!", -1 => "Birdie", 0 => "Par", 1 => "Bogey", 2 => "Double Bogey", _ => $"+{rel}" };
+
+    private static string ScoreClass(int rel) => rel switch { <= -2 => "eagle", -1 => "birdie", 0 => "par", 1 => "bogey", _ => "double" };
+}
